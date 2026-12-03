@@ -144,7 +144,16 @@ export async function deletePrayerAction(formData: FormData): Promise<LifecycleR
     return { success: false, error: 'Invalid prayer ID.' };
   }
 
-  const deleted = await deletePrayer(prayerId, session.user.id);
+  let deleted: boolean;
+  try {
+    deleted = await deletePrayer(prayerId, session.user.id);
+  } catch (err) {
+    console.error('[deletePrayerAction] delete failed:', err);
+    return {
+      success: false,
+      error: 'We could not delete this prayer. Nothing was removed. Please try again.',
+    };
+  }
   if (!deleted) {
     return { success: false, error: 'Prayer not found or you do not own it.' };
   }

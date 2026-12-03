@@ -1,6 +1,7 @@
 import { db } from '@/db';
-import { prayers, prayerInteractions, reports, users, type CategoryValue } from '@/db/schema';
-import { eq, and, or, sql, gt, isNull, isNotNull, ne, notInArray } from 'drizzle-orm';
+import { prayers, prayerInteractions, reports, users, notifications, type CategoryValue } from '@/db/schema';
+import { eq, and, or, sql, gt, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
 import { logModerationRejection } from './moderation-log.service';
@@ -164,12 +165,78 @@ export async function updatePrayer(
   return updated ?? null;
 }
 
+/** A non-empty statement list, the shape db.batch requires. */
+export type BatchList = [BatchItem<'pg'>, ...BatchItem<'pg'>[]];
+
+/**
+ * Statements that clear every row blocking deletion of the given prayers
+ * (pj-s28-12). Run them before the DELETE on prayers, in the same db.batch.
+ *
+ * The 0000 migration created four references as ON DELETE NO ACTION:
+ *   notifications.related_prayer_id, notifications.related_interaction_id,
+ *   reports.prayer_id, reports.interaction_id.
+ * The prayer's interactions cascade away with it, so rows pointing at
+ * *those* interactions block the delete as well. Every other reference to
+ * prayers is CASCADE or SET NULL and needs nothing here (account.service
+ * has a test that fails if that stops being true).
+ *
+ * - Notifications are deleted: one about a deleted prayer has nothing to open.
+ * - Reports are kept and only unlinked. A report is the moderation record
+ *   (reporter, reason, outcome); both columns are nullable, and the admin
+ *   queue already renders a report whose prayer is gone as "reason only".
+ *
+ * `prayerIds` is a subquery selecting prayer ids. Callers scope it (author
+ * check, one user's prayers), so the cleanup touches nothing outside the
+ * set the final DELETE removes.
+ */
+export function prayerDeletionCleanup(prayerIds: SQL): BatchItem<'pg'>[] {
+  const interactionIds = db
+    .select({ id: prayerInteractions.id })
+    .from(prayerInteractions)
+    .where(inArray(prayerInteractions.prayerId, prayerIds));
+
+  return [
+    db
+      .delete(notifications)
+      .where(
+        or(
+          inArray(notifications.relatedPrayerId, prayerIds),
+          inArray(notifications.relatedInteractionId, interactionIds)
+        )
+      ),
+    db
+      .update(reports)
+      .set({ interactionId: null })
+      .where(inArray(reports.interactionId, interactionIds)),
+    db
+      .update(reports)
+      .set({ prayerId: null })
+      .where(inArray(reports.prayerId, prayerIds)),
+  ];
+}
+
+/**
+ * Delete a prayer its author owns, together with the rows that would
+ * otherwise make Postgres refuse the delete (see prayerDeletionCleanup).
+ *
+ * One db.batch, which neon-http sends as a single non-interactive
+ * transaction: everything is applied or nothing is. Every statement is
+ * scoped to "this id AND this author", so a non-owner's call changes no
+ * rows and returns false.
+ */
 export async function deletePrayer(id: string, authorId: string): Promise<boolean> {
-  const result = await db
-    .delete(prayers)
-    .where(and(eq(prayers.id, id), eq(prayers.authorId, authorId)))
-    .returning({ id: prayers.id });
-  return result.length > 0;
+  const owned = sql`(select ${prayers.id} from ${prayers} where ${prayers.id} = ${id} and ${prayers.authorId} = ${authorId})`;
+
+  const results = await db.batch([
+    ...prayerDeletionCleanup(owned),
+    db
+      .delete(prayers)
+      .where(and(eq(prayers.id, id), eq(prayers.authorId, authorId)))
+      .returning({ id: prayers.id }),
+  ] as unknown as BatchList);
+
+  const deleted = results[results.length - 1] as { id: string }[];
+  return deleted.length > 0;
 }
 
 /**
