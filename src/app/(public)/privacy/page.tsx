@@ -6,7 +6,7 @@ export default function PrivacyPage() {
   return (
     <main className="max-w-2xl mx-auto px-4 py-16">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Privacy Policy</h1>
-      <p className="text-sm text-muted-foreground mb-10">Last updated: April 2026</p>
+      <p className="text-sm text-muted-foreground mb-10">Last updated: December 3, 2026</p>
 
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
@@ -39,9 +39,24 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-base font-semibold text-foreground mb-2">Data retention</h2>
           <p>
-            Prayer requests expire after 30 days and are removed from the public feed. Your
-            account data is retained until you request deletion. To delete your account and all
-            associated data, contact us at the email below.
+            A prayer request stays on the prayer wall until you mark it answered or delete it.
+            Answered prayers move to the praise wall. Some older requests were posted under our
+            old 30-day rule and were hidden from the wall when their 30 days ended. They are
+            still saved in your account. If you would like one back on the wall, email us.
+          </p>
+          <p className="mt-3">
+            You can delete any of your prayer requests at any time. Deleting a request removes
+            it from our database for good, along with the prayers and messages attached to it.
+            Moderators may hide or remove a request that breaks our guidelines.
+          </p>
+          <p className="mt-3">
+            Each prayer request also has its own share page. Anyone with the link can open it,
+            and search engines can find it and show the start of its text in search results. If
+            you post anonymously, your name isn&apos;t shown.
+          </p>
+          <p className="mt-3">
+            We keep your account information until you ask us to delete it. To delete your
+            account, contact us at the email below.
           </p>
         </section>
 

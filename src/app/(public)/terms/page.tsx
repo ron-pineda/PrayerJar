@@ -6,7 +6,7 @@ export default function TermsPage() {
   return (
     <main className="max-w-2xl mx-auto px-4 py-16">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Terms of Service</h1>
-      <p className="text-sm text-muted-foreground mb-10">Last updated: April 2026</p>
+      <p className="text-sm text-muted-foreground mb-10">Last updated: December 3, 2026</p>
 
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
@@ -32,7 +32,7 @@ export default function TermsPage() {
           <p>
             The Prayer Jar is provided as-is. We do not guarantee uptime, data retention beyond
             our stated policies, or any specific outcome from using the service. Prayer requests
-            expire after 30 days.
+            stay on the prayer wall until you mark them answered or delete them.
           </p>
         </section>
 
@@ -40,7 +40,7 @@ export default function TermsPage() {
           <h2 className="text-base font-semibold text-foreground mb-2">Changes to these terms</h2>
           <p>
             We may update these terms from time to time. Continued use of the service after
-            changes constitutes acceptance of the new terms. We'll note the date of the last
+            changes constitutes acceptance of the new terms. We&apos;ll note the date of the last
             update at the top of this page.
           </p>
         </section>
