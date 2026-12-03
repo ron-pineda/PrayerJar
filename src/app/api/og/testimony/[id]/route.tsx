@@ -1,11 +1,11 @@
 import { ImageResponse } from 'next/og';
-import { getPrayerById } from '@/services/prayer.service';
+import { getPublicPrayerById } from '@/services/prayer.service';
 
 export const runtime = 'nodejs';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const prayer = await getPrayerById(id);
+  const prayer = await getPublicPrayerById(id);
 
   if (!prayer || prayer.status !== 'answered') {
     return new Response('Not found', { status: 404 });

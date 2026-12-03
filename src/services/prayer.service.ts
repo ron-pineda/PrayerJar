@@ -99,8 +99,28 @@ export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnl
   return results[0] ?? null;
 }
 
+/**
+ * Unfiltered read. For callers that must see any prayer: the admin report
+ * queue and the user's own journal. Public pages use getPublicPrayerById.
+ */
 export async function getPrayerById(id: string) {
   const results = await db.select().from(prayers).where(eq(prayers.id, id)).limit(1);
+  return results[0] ?? null;
+}
+
+/**
+ * The read behind every public single-prayer surface: /p/[id] and its
+ * metadata, the OG image routes, and GET /api/v1/prayers/[id].
+ *
+ * A group prayer (groupId set) is visible to group members only, so it is
+ * treated as not found here (pj-s28-14).
+ */
+export async function getPublicPrayerById(id: string) {
+  const results = await db
+    .select()
+    .from(prayers)
+    .where(and(eq(prayers.id, id), isNull(prayers.groupId)))
+    .limit(1);
   return results[0] ?? null;
 }
 
@@ -370,7 +390,8 @@ export async function getTestimonyById(prayerId: string) {
       videoUrl: prayers.videoUrl,
     })
     .from(prayers)
-    .where(and(eq(prayers.id, prayerId), isNotNull(prayers.answeredAt)))
+    // Group prayers are members-only (pj-s28-14).
+    .where(and(eq(prayers.id, prayerId), isNotNull(prayers.answeredAt), isNull(prayers.groupId)))
     .limit(1);
 
   if (!row) return null;

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { getPrayerById } from '@/services/prayer.service';
+import { getPublicPrayerById } from '@/services/prayer.service';
 import { notFound } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,7 @@ import { auth } from '@/lib/auth';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const prayer = await getPrayerById(id);
+  const prayer = await getPublicPrayerById(id);
   if (!prayer) return { title: 'Prayer Not Found' };
 
   const categoryLabel = PRAYER_CATEGORIES.find((c) => c.value === prayer.category)?.label;
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function SharedPrayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [prayer, session] = await Promise.all([getPrayerById(id), auth()]);
+  const [prayer, session] = await Promise.all([getPublicPrayerById(id), auth()]);
   if (!prayer || prayer.status === 'expired') notFound();
 
   const userId = session?.user?.id;

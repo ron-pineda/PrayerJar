@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPrayerById, markPrayerAnswered, renewPrayer } from '@/services/prayer.service';
+import { getPublicPrayerById, markPrayerAnswered, renewPrayer } from '@/services/prayer.service';
 import { auth } from '@/lib/auth';
 import { z } from 'zod';
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const prayer = await getPrayerById(id);
+  const prayer = await getPublicPrayerById(id);
   if (!prayer) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   return NextResponse.json({ prayer });
 }
