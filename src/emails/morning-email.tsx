@@ -155,7 +155,7 @@ export default function MorningEmail({ userName, date, verse, activity, prayers 
           <Section style={{ padding: '16px 32px', backgroundColor: '#f9fafb' }}>
             <Text style={{ fontSize: '11px', color: '#9ca3af', textAlign: 'center', margin: '0' }}>
               You&apos;re receiving this because you have morning emails enabled.{' '}
-              <Link href="https://prayerjar.org/settings/notifications" style={{ color: '#6b7280' }}>
+              <Link href="https://prayerjar.org/settings" style={{ color: '#6b7280' }}>
                 Unsubscribe
               </Link>
             </Text>

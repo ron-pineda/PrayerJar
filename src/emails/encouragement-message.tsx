@@ -28,7 +28,7 @@ export default function EncouragementEmail({
           </Button>
           <Hr />
           <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
-            <a href="{unsubscribeUrl}">Unsubscribe</a>
+            <a href="https://prayerjar.org/settings">Unsubscribe</a>
           </Text>
         </Container>
       </Body>

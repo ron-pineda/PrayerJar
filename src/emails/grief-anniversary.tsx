@@ -59,7 +59,7 @@ export default function GriefAnniversaryEmail({ userName, label, prayerId }: Gri
           <Hr style={{ margin: '24px 0' }} />
           <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
             You received this because you added a remembrance date on Prayer Jar.{' '}
-            <a href="https://prayerjar.org/settings/notifications">Manage notifications</a>
+            <a href="https://prayerjar.org/settings">Manage notifications</a>
           </Text>
         </Container>
       </Body>

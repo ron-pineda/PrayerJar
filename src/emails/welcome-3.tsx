@@ -30,7 +30,7 @@ export default function Welcome3Email() {
           <Hr />
           <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
             You received this because you have an account on Prayer Jar.
-            <a href="{unsubscribeUrl}"> Unsubscribe</a>
+            <a href="https://prayerjar.org/settings"> Unsubscribe</a>
           </Text>
         </Container>
       </Body>

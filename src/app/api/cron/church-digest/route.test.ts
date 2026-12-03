@@ -55,6 +55,7 @@ vi.mock('@/emails/church-digest', () => ({
 
 // Import AFTER mocks
 import { GET } from './route';
+import ChurchDigestEmail from '@/emails/church-digest';
 
 function makeRequest(secret?: string): NextRequest {
   const headers: Record<string, string> = {};
@@ -103,7 +104,7 @@ describe('GET /api/cron/church-digest', () => {
 
     // DB call order (see route.ts):
     // 0: selectDistinct adminRows       → [{ churchId }]
-    // 1: select churchRows              → [{ id, name }]
+    // 1: select churchRows              → [{ id, name, slug }]
     // 2: newPrayers count               → [{ val: 5 }]
     // 3: answeredPrayers count          → [{ val: 2 }]
     // 4: newMembers count               → [{ val: 3 }]
@@ -114,7 +115,7 @@ describe('GET /api/cron/church-digest', () => {
     // 9: adminEmails                    → [{ email }]
     mockDbResults = [
       [{ churchId }],
-      [{ id: churchId, name: 'Grace Church' }],
+      [{ id: churchId, name: 'Grace Church', slug: 'grace-church' }],
       [{ val: 5 }],
       [{ val: 2 }],
       [{ val: 3 }],
@@ -130,5 +131,10 @@ describe('GET /api/cron/church-digest', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toEqual({ sent: 1 });
+
+    // The dashboard route is /church/[slug]; a church id there 404s (pj-s28-11).
+    const props = vi.mocked(ChurchDigestEmail).mock.calls[0][0] as { digestUrl: string };
+    expect(props.digestUrl).toMatch(/\/church\/grace-church\/dashboard$/);
+    expect(props.digestUrl).not.toContain(churchId);
   });
 });

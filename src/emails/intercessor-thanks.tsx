@@ -54,7 +54,7 @@ export default function IntercessorThanksEmail({ userName, prayerCount }: Interc
           <Hr style={{ margin: '24px 0' }} />
           <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
             You received this because you have been active on Prayer Jar this week.{' '}
-            <a href="https://prayerjar.org/settings/notifications">Manage notifications</a>
+            <a href="https://prayerjar.org/settings">Manage notifications</a>
           </Text>
         </Container>
       </Body>

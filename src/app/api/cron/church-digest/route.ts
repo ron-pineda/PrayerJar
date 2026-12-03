@@ -43,19 +43,23 @@ export async function GET(req: NextRequest) {
 
   const churchIds = adminRows.map((r) => r.churchId);
 
-  // 2. Fetch church names in one query
+  // 2. Fetch church names and slugs in one query
   const churchRows = await db
-    .select({ id: churches.id, name: churches.name })
+    .select({ id: churches.id, name: churches.name, slug: churches.slug })
     .from(churches)
     .where(inArray(churches.id, churchIds));
 
-  const churchMap = new Map(churchRows.map((c) => [c.id, c.name]));
+  const churchMap = new Map(churchRows.map((c) => [c.id, c]));
 
   let sent = 0;
 
   await Promise.allSettled(
     churchIds.map(async (churchId) => {
-      const churchName = churchMap.get(churchId) ?? 'Your Church';
+      const church = churchMap.get(churchId);
+      // Church routes resolve by slug (getChurchBySlug); without one there is
+      // no dashboard to link to.
+      if (!church) return;
+      const churchName = church.name;
 
       // --- Stats ---
 
@@ -154,7 +158,8 @@ export async function GET(req: NextRequest) {
       if (emails.length === 0) return;
 
       // 4. Render and send
-      const digestUrl = `${BASE_URL}/church/${churchId}/dashboard`;
+      // The route is /church/[slug]; a church id here 404s (pj-s28-11).
+      const digestUrl = `${BASE_URL}/church/${church.slug}/dashboard`;
 
       const html = await render(
         ChurchDigestEmail({

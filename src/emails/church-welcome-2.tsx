@@ -36,7 +36,7 @@ export default function ChurchWelcome2Email({ churchSlug }: Props) {
           <Hr style={{ borderColor: '#fde68a', marginTop: '24px' }} />
           <Text style={{ fontSize: '12px', color: '#a8a29e' }}>
             You received this because you created a church on PrayerJar.{' '}
-            <a href="{unsubscribeUrl}" style={{ color: '#a8a29e' }}>Unsubscribe</a>
+            <a href={`${BASE_URL}/settings`} style={{ color: '#a8a29e' }}>Unsubscribe</a>
           </Text>
         </Container>
       </Body>
