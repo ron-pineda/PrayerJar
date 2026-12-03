@@ -18,6 +18,8 @@ vi.mock('@/services/prayer.service', () => ({
   renewPrayer: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn().mockResolvedValue(null) }));
+// Routes must read through the services; any direct query would hit this.
+vi.mock('@/db', () => ({ db: { select: vi.fn(() => { throw new Error('direct db read'); }) } }));
 vi.mock('@/services/adoption.service', () => ({ getAdoptionCount: vi.fn(), isAdopted: vi.fn() }));
 vi.mock('@/services/chain.service', () => ({ getChainByPrayer: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -38,6 +40,7 @@ import { GET as apiSearch } from '@/app/api/v1/prayers/search/route';
 import TestimonyPage from '@/app/(public)/testimony/[id]/page';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GET as apiGet } from '@/app/api/v1/prayers/[id]/route';
+import { GET as apiTestimony } from '@/app/api/v1/prayers/[id]/testimony/route';
 import { GET as ogPrayer } from '@/app/api/og/prayer/[id]/route';
 import { GET as ogTestimony } from '@/app/api/og/testimony/[id]/route';
 import SharedPrayerPage, { generateMetadata } from '@/app/(public)/p/[id]/page';
@@ -197,5 +200,68 @@ describe('/testimony/[id] respects isAnonymous (pj-s28-17)', () => {
     const html = renderToStaticMarkup(await TestimonyPage(params('t1')));
     expect(html).toContain('Shared by');
     expect(html).toContain('Ruth');
+  });
+});
+
+/**
+ * pj-s28-17 (reviewer R1): GET /api/v1/prayers/[id]/testimony read by id and
+ * answeredAt only, so group prayers and removed testimonies were readable, and
+ * it returned the author's first name even on anonymous prayers. It now reads
+ * through getTestimonyById, the same filter as the /testimony/[id] page.
+ */
+describe('GET /api/v1/prayers/[id]/testimony uses the public testimony read (pj-s28-17)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const testimonyReq = () => new NextRequest('http://localhost/api/v1/prayers/t1/testimony');
+
+  it('404s when the testimony is not public (group, removed, not answered)', async () => {
+    vi.mocked(getTestimonyById).mockResolvedValue(null as never);
+    const res = await apiTestimony(testimonyReq(), params('t1'));
+    expect(res.status).toBe(404);
+    expect(getTestimonyById).toHaveBeenCalledWith('t1');
+  });
+
+  it('returns no author for an anonymous prayer', async () => {
+    vi.mocked(getTestimonyById).mockResolvedValue({
+      prayer: {
+        id: 't1',
+        content: 'Pray for my son',
+        testimonyStory: 'He came home.',
+        answeredAt: new Date('2026-02-01'),
+        category: 'family',
+        isAnonymous: true,
+        videoUrl: null,
+      },
+      author: null,
+    } as never);
+    const res = await apiTestimony(testimonyReq(), params('t1'));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.author).toBeNull();
+    expect(body.prayer).toEqual({
+      id: 't1',
+      content: 'Pray for my son',
+      testimonyStory: 'He came home.',
+      answeredAt: '2026-02-01T00:00:00.000Z',
+      category: 'family',
+    });
+  });
+
+  it('passes through the first name for a named prayer', async () => {
+    vi.mocked(getTestimonyById).mockResolvedValue({
+      prayer: {
+        id: 't1',
+        content: 'Pray for my son',
+        testimonyStory: null,
+        answeredAt: new Date('2026-02-01'),
+        category: 'family',
+        isAnonymous: false,
+        videoUrl: null,
+      },
+      author: { name: 'Ruth', createdAt: new Date('2025-01-01') },
+    } as never);
+    const res = await apiTestimony(testimonyReq(), params('t1'));
+    const body = await res.json();
+    expect(body.author.name).toBe('Ruth');
   });
 });

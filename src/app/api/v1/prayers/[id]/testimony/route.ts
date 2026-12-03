@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
-import { prayers, users } from '@/db/schema';
+import { prayers } from '@/db/schema';
+import { getTestimonyById } from '@/services/prayer.service';
 import { eq, and, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -59,45 +60,21 @@ export async function GET(
 ) {
   const { id } = await params;
 
-  const [row] = await db
-    .select({
-      id: prayers.id,
-      content: prayers.content,
-      testimonyStory: prayers.testimonyStory,
-      answeredAt: prayers.answeredAt,
-      category: prayers.category,
-      authorId: prayers.authorId,
-    })
-    .from(prayers)
-    .where(and(eq(prayers.id, id), isNotNull(prayers.answeredAt)))
-    .limit(1);
-
-  if (!row) {
+  // Same read as the /testimony/[id] page: answered, not a group prayer, not
+  // removed by moderation, and no author for anonymous prayers (pj-s28-17).
+  const result = await getTestimonyById(id);
+  if (!result) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  let author: { name: string | null; createdAt: Date } | null = null;
-  if (row.authorId) {
-    const [user] = await db
-      .select({ name: users.name, createdAt: users.createdAt })
-      .from(users)
-      .where(eq(users.id, row.authorId))
-      .limit(1);
-
-    if (user) {
-      // Return first name only
-      const firstName = user.name ? user.name.split(' ')[0] : null;
-      author = { name: firstName, createdAt: user.createdAt };
-    }
-  }
-
+  const { prayer, author } = result;
   return NextResponse.json({
     prayer: {
-      id: row.id,
-      content: row.content,
-      testimonyStory: row.testimonyStory,
-      answeredAt: row.answeredAt,
-      category: row.category,
+      id: prayer.id,
+      content: prayer.content,
+      testimonyStory: prayer.testimonyStory,
+      answeredAt: prayer.answeredAt,
+      category: prayer.category,
     },
     author,
   });

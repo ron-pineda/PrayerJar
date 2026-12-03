@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { collections, collectionPrayers, prayers } from '@/db/schema';
-import { eq, and, count } from 'drizzle-orm';
+import { eq, and, count, inArray, isNull } from 'drizzle-orm';
+import { notRemovedByModeration } from '@/services/public-visibility';
 
 export async function GET(
   req: NextRequest,
@@ -31,12 +32,21 @@ export async function GET(
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
-  // Total count of non-deleted prayers in this collection
+  // Only prayers that are public on the wall: active or answered, not a group
+  // prayer, not removed by moderation (same rules as getPublicPrayerById).
+  const publicInCollection = and(
+    eq(collectionPrayers.collectionId, collection.id),
+    inArray(prayers.status, ['active', 'answered']),
+    isNull(prayers.groupId),
+    notRemovedByModeration
+  );
+
+  // Total count of public prayers in this collection
   const [totalRow] = await db
     .select({ total: count(collectionPrayers.prayerId) })
     .from(collectionPrayers)
     .innerJoin(prayers, eq(collectionPrayers.prayerId, prayers.id))
-    .where(eq(collectionPrayers.collectionId, collection.id));
+    .where(publicInCollection);
 
   const prayerRows = await db
     .select({
@@ -52,7 +62,7 @@ export async function GET(
     })
     .from(collectionPrayers)
     .innerJoin(prayers, eq(collectionPrayers.prayerId, prayers.id))
-    .where(eq(collectionPrayers.collectionId, collection.id))
+    .where(publicInCollection)
     .orderBy(collectionPrayers.addedAt)
     .limit(limit)
     .offset(offset);
