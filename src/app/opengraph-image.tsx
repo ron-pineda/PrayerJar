@@ -1,4 +1,4 @@
-import { ImageResponse } from '@vercel/og';
+import { ImageResponse } from 'next/og';
 import { db } from '@/db';
 import { prayers, prayerInteractions } from '@/db/schema';
 import { sql } from 'drizzle-orm';
