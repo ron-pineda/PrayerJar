@@ -30,11 +30,13 @@ vi.mock('@/services/ai.service', () => ({
   moderateContent: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
+vi.mock('@vercel/blob', () => ({ del: vi.fn() }));
 
 import { accountDeletionStatements, deleteUserAccount } from './account.service';
 import { DELETE } from '@/app/api/v1/account/delete/route';
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
+import { del } from '@vercel/blob';
 
 const batchMock = db.batch as unknown as ReturnType<typeof vi.fn>;
 const USER = '00000000-0000-0000-0000-0000000000aa';
@@ -274,5 +276,69 @@ describe('DELETE /api/v1/account/delete (pj-s28-13)', () => {
     const res = await DELETE();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
+  });
+});
+
+/**
+ * pj-s28-08 (reviewer R3): deleting the account deleted the user's prayer
+ * rows but left their photos, audio and video on Vercel Blob. After the
+ * batch succeeds, the media URLs returned by the prayer DELETE are removed.
+ */
+describe('deleteUserAccount removes the deleted prayers\' media (pj-s28-08)', () => {
+  const IMG = 'https://abc123.public.blob.vercel-storage.com/prayers/1.webp';
+  const VIDEO = 'https://abc123.public.blob.vercel-storage.com/videos/2.mp4';
+
+  /** Batch results with `prayerRows` at the prayer DELETE and `userRows` last. */
+  function resolveBatch(prayerRows: unknown[], userRows: unknown[]) {
+    batchMock.mockImplementation(async (items: { toSQL: () => { sql: string } }[]) =>
+      items.map((q, i) => {
+        if (i === items.length - 1) return userRows;
+        return q.toSQL().sql.startsWith('delete from "prayers"') ? prayerRows : [];
+      })
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(del).mockResolvedValue(undefined);
+  });
+
+  it('returns the media URLs from the prayer DELETE', async () => {
+    resolveBatch([], [{ id: USER }]);
+    await deleteUserAccount(USER);
+    const delPrayers = renderedBatch().find((s) => s.startsWith('delete from "prayers"'))!;
+    expect(delPrayers).toMatch(/returning "image_url", "audio_url", "video_url"$/);
+  });
+
+  it('deletes the media of every deleted prayer after the batch succeeds', async () => {
+    resolveBatch(
+      [
+        { imageUrl: IMG, audioUrl: null, videoUrl: null },
+        { imageUrl: null, audioUrl: null, videoUrl: VIDEO },
+      ],
+      [{ id: USER }]
+    );
+    await expect(deleteUserAccount(USER)).resolves.toBe(true);
+    expect(vi.mocked(del)).toHaveBeenCalledWith([IMG, VIDEO]);
+  });
+
+  it('does not touch Blob when there was no such user', async () => {
+    resolveBatch([{ imageUrl: IMG, audioUrl: null, videoUrl: null }], []);
+    await expect(deleteUserAccount(USER)).resolves.toBe(false);
+    expect(vi.mocked(del)).not.toHaveBeenCalled();
+  });
+
+  it('does not touch Blob when the batch fails', async () => {
+    batchMock.mockRejectedValue(new Error('boom'));
+    await expect(deleteUserAccount(USER)).rejects.toThrow('boom');
+    expect(vi.mocked(del)).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when the Blob delete fails', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(del).mockRejectedValue(new Error('blob down'));
+    resolveBatch([{ imageUrl: IMG, audioUrl: null, videoUrl: null }], [{ id: USER }]);
+    await expect(deleteUserAccount(USER)).resolves.toBe(true);
+    err.mockRestore();
   });
 });

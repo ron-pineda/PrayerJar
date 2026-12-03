@@ -22,6 +22,7 @@ import {
 import { eq, or, inArray, sql } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { prayerDeletionCleanup, type BatchList } from './prayer.service';
+import { deletePrayerMedia, type PrayerMediaRow } from './blob-cleanup';
 
 /**
  * Every statement deleteUserAccount sends, in order (pj-s28-13).
@@ -44,6 +45,10 @@ import { prayerDeletionCleanup, type BatchList } from './prayer.service';
  *    cascades that would do harm (see groups and churches below).
  */
 export function accountDeletionStatements(userId: string): BatchList {
+  return buildAccountDeletion(userId).statements;
+}
+
+function buildAccountDeletion(userId: string): { statements: BatchList; prayerDeleteIndex: number } {
   // Groups this user created where nobody else is a member. groups.created_by
   // cascades, and prayers.group_id is SET NULL, so when the group goes, any
   // prayer still in it would turn into a public prayer. Those prayers are
@@ -60,10 +65,17 @@ export function accountDeletionStatements(userId: string): BatchList {
     .from(prayerInteractions)
     .where(eq(prayerInteractions.userId, userId));
 
+  const prayerCleanup = prayerDeletionCleanup(doomedPrayerIds);
+
   const statements: BatchItem<'pg'>[] = [
     // --- Prayers (reuses the pj-s28-12 cleanup) ---
-    ...prayerDeletionCleanup(doomedPrayerIds),
-    db.delete(prayers).where(inArray(prayers.id, doomedPrayerIds)),
+    ...prayerCleanup,
+    // RETURNING the media URLs so deleteUserAccount can remove the files from
+    // Vercel Blob once the batch has committed (pj-s28-08).
+    db
+      .delete(prayers)
+      .where(inArray(prayers.id, doomedPrayerIds))
+      .returning({ imageUrl: prayers.imageUrl, audioUrl: prayers.audioUrl, videoUrl: prayers.videoUrl }),
 
     // --- Interactions on other people's prayers ---
     db.delete(notifications).where(inArray(notifications.relatedInteractionId, ownInteractionIds)),
@@ -145,7 +157,7 @@ export function accountDeletionStatements(userId: string): BatchList {
     db.delete(users).where(eq(users.id, userId)).returning({ id: users.id }),
   ];
 
-  return statements as unknown as BatchList;
+  return { statements: statements as unknown as BatchList, prayerDeleteIndex: prayerCleanup.length };
 }
 
 /**
@@ -154,9 +166,16 @@ export function accountDeletionStatements(userId: string): BatchList {
  * One db.batch, which neon-http sends as a single non-interactive
  * transaction: if any statement fails, nothing is deleted. Returns false
  * when there was no such user.
+ *
+ * After the batch commits, the photos, audio and video of the prayers it
+ * deleted are removed from Vercel Blob, best effort (pj-s28-08).
  */
 export async function deleteUserAccount(userId: string): Promise<boolean> {
-  const results = await db.batch(accountDeletionStatements(userId));
+  const { statements, prayerDeleteIndex } = buildAccountDeletion(userId);
+  const results = await db.batch(statements);
   const deleted = results[results.length - 1] as { id: string }[];
-  return deleted.length > 0;
+  if (deleted.length === 0) return false;
+
+  await deletePrayerMedia((results[prayerDeleteIndex] ?? []) as PrayerMediaRow[]);
+  return true;
 }

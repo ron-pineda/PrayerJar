@@ -30,11 +30,13 @@ vi.mock('@/services/ai.service', () => ({
 }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@vercel/blob', () => ({ del: vi.fn() }));
 
 import { deletePrayer } from './prayer.service';
 import { deletePrayerAction } from '@/app/actions/lifecycle.actions';
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
+import { del } from '@vercel/blob';
 
 const batchMock = db.batch as unknown as ReturnType<typeof vi.fn>;
 
@@ -131,5 +133,63 @@ describe('deletePrayerAction reports a failed delete instead of throwing (pj-s28
   it('succeeds when the batch deletes the prayer', async () => {
     batchMock.mockResolvedValue([[], [], [], [{ id: 'p1' }]]);
     await expect(deletePrayerAction(form('p1'))).resolves.toEqual({ success: true });
+  });
+});
+
+/**
+ * pj-s28-08 (reviewer R3): the privacy page says a deleted prayer is removed
+ * for good, but its photo, audio and video stayed on Vercel Blob. deletePrayer
+ * now removes them after the batch succeeds, using the URLs the DELETE
+ * returned, so media is only touched when this author's row was deleted.
+ */
+describe('deletePrayer removes the prayer\'s media from Vercel Blob (pj-s28-08)', () => {
+  const IMG = 'https://abc123.public.blob.vercel-storage.com/prayers/1.webp';
+  const AUDIO = 'https://abc123.public.blob.vercel-storage.com/audio/1.webm';
+  const ELSEWHERE = 'https://example.com/video.mp4';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(del).mockResolvedValue(undefined);
+  });
+
+  it('returns the media URLs from the prayer DELETE', async () => {
+    batchMock.mockResolvedValue([[], [], [], []]);
+    await deletePrayer('p1', 'author-1');
+    const last = capturedBatch()[3].sql;
+    expect(last).toMatch(/returning "id", "image_url", "audio_url", "video_url"$/);
+  });
+
+  it('deletes only our Blob URLs once the row is deleted', async () => {
+    batchMock.mockResolvedValue([[], [], [], [{ id: 'p1', imageUrl: IMG, audioUrl: AUDIO, videoUrl: ELSEWHERE }]]);
+    await expect(deletePrayer('p1', 'author-1')).resolves.toBe(true);
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledWith([IMG, AUDIO]);
+  });
+
+  it('does not call Blob when the prayer has no media', async () => {
+    batchMock.mockResolvedValue([[], [], [], [{ id: 'p1', imageUrl: null, audioUrl: null, videoUrl: null }]]);
+    await expect(deletePrayer('p1', 'author-1')).resolves.toBe(true);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('does not touch Blob when the caller does not own the prayer', async () => {
+    batchMock.mockResolvedValue([[], [], [], []]);
+    await expect(deletePrayer('someone-elses', 'intruder')).resolves.toBe(false);
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('does not touch Blob when the batch fails', async () => {
+    batchMock.mockRejectedValue(new Error('boom'));
+    await expect(deletePrayer('p1', 'author-1')).rejects.toThrow('boom');
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when the Blob delete fails', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(del).mockRejectedValue(new Error('blob down'));
+    batchMock.mockResolvedValue([[], [], [], [{ id: 'p1', imageUrl: IMG, audioUrl: null, videoUrl: null }]]);
+    await expect(deletePrayer('p1', 'author-1')).resolves.toBe(true);
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
   });
 });

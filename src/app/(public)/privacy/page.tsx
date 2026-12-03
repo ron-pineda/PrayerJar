@@ -46,7 +46,8 @@ export default function PrivacyPage() {
           </p>
           <p className="mt-3">
             You can delete any of your prayer requests at any time. Deleting a request removes
-            it from our database for good, along with the prayers and messages attached to it.
+            it from our database for good, along with the prayers and messages attached to it,
+            and deletes the photo, audio or video attached to it from our file storage.
             Moderators may hide or remove a request that breaks our guidelines.
           </p>
           <p className="mt-3">
@@ -55,8 +56,12 @@ export default function PrivacyPage() {
             you post anonymously, your name isn&apos;t shown.
           </p>
           <p className="mt-3">
-            We keep your account information until you ask us to delete it. To delete your
-            account, contact us at the email below.
+            We keep your account information until you delete your account. You can do that
+            yourself at any time from Settings. It permanently removes your account, your prayer
+            requests (with the photos, audio or video attached to them), and the prayers and messages you
+            left on other people&apos;s requests. Reports you made are kept for our moderators
+            but no longer show who made them. A group you started that still has other members
+            is handed to one of them.
           </p>
         </section>
 

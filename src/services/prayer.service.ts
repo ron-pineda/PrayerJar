@@ -6,6 +6,7 @@ import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
 import { logModerationRejection } from './moderation-log.service';
 import { notRemovedByModeration } from './public-visibility';
+import { deletePrayerMedia, type PrayerMediaRow } from './blob-cleanup';
 import { toPublicPrayer } from '@/lib/public-prayer';
 
 export type CreatePrayerInput = {
@@ -252,6 +253,10 @@ export function prayerDeletionCleanup(prayerIds: SQL): BatchItem<'pg'>[] {
  * transaction: everything is applied or nothing is. Every statement is
  * scoped to "this id AND this author", so a non-owner's call changes no
  * rows and returns false.
+ *
+ * After the batch succeeds, the deleted row's photo, audio and video are
+ * removed from Vercel Blob (pj-s28-08). The URLs come from the DELETE's own
+ * RETURNING, so only media of a row this author actually deleted is touched.
  */
 export async function deletePrayer(id: string, authorId: string): Promise<boolean> {
   const owned = sql`(select ${prayers.id} from ${prayers} where ${prayers.id} = ${id} and ${prayers.authorId} = ${authorId})`;
@@ -261,11 +266,19 @@ export async function deletePrayer(id: string, authorId: string): Promise<boolea
     db
       .delete(prayers)
       .where(and(eq(prayers.id, id), eq(prayers.authorId, authorId)))
-      .returning({ id: prayers.id }),
+      .returning({
+        id: prayers.id,
+        imageUrl: prayers.imageUrl,
+        audioUrl: prayers.audioUrl,
+        videoUrl: prayers.videoUrl,
+      }),
   ] as unknown as BatchList);
 
-  const deleted = results[results.length - 1] as { id: string }[];
-  return deleted.length > 0;
+  const deleted = (results[results.length - 1] ?? []) as ({ id: string } & PrayerMediaRow)[];
+  if (deleted.length === 0) return false;
+
+  await deletePrayerMedia(deleted);
+  return true;
 }
 
 /**

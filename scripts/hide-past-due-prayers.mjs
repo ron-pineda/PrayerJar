@@ -20,7 +20,8 @@
  *
  * Only touches rows with status='active'. Answered prayers are never altered.
  * Prayers whose expires_at is still in the future are never altered.
- * Authors can still renew a hidden prayer from /my-prayers.
+ * Authors can no longer renew a hidden prayer from the UI; they email us, as
+ * the privacy page says.
  *
  * Usage:
  *   node --env-file=.env.local scripts/hide-past-due-prayers.mjs          # dry run
