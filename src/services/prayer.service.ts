@@ -1,5 +1,5 @@
 import { db } from '@/db';
-import { prayers, prayerInteractions, users, type CategoryValue } from '@/db/schema';
+import { prayers, prayerInteractions, reports, users, type CategoryValue } from '@/db/schema';
 import { eq, and, or, sql, gt, isNull, isNotNull, ne, notInArray } from 'drizzle-orm';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
@@ -111,6 +111,15 @@ export async function getPrayersByAuthor(authorId: string) {
     .orderBy(prayers.createdAt);
 }
 
+/**
+ * NOT EXISTS guard: the prayer has no report an admin actioned with "Remove
+ * Content" (that button sets the report to `'reviewed'`; see
+ * moderation.service.ts). Added to author-initiated status changes so
+ * moderated content cannot go back on the prayer wall or the praise wall
+ * (pj-s28-10). Written as raw SQL so it correlates on the row being updated.
+ */
+const notRemovedByModeration = sql`not exists (select 1 from ${reports} where ${reports.prayerId} = ${prayers.id} and ${reports.status} = 'reviewed')`;
+
 export async function markPrayerAnswered(
   id: string,
   authorId: string,
@@ -129,7 +138,15 @@ export async function markPrayerAnswered(
       videoDurationSeconds: videoDurationSeconds ?? undefined,
       answeredAt: new Date(),
     })
-    .where(and(eq(prayers.id, id), eq(prayers.authorId, authorId)))
+    .where(
+      and(
+        eq(prayers.id, id),
+        eq(prayers.authorId, authorId),
+        // Answering puts a prayer on the praise wall, so a prayer moderation
+        // removed must not be answerable either. Returns null.
+        notRemovedByModeration
+      )
+    )
     .returning();
   return updated ?? null;
 }
@@ -166,6 +183,11 @@ export async function deletePrayer(id: string, authorId: string): Promise<boolea
  * Answered prayers are excluded: they belong on the praise wall, and renewal
  * must never quietly un-answer one. Renewing an answered prayer is a no-op
  * and returns null.
+ *
+ * Prayers removed by moderation are excluded as well (pj-s28-10). "Remove
+ * Content" sets status 'expired', which looks the same as an ordinary expiry,
+ * so without this guard an author could renew moderated content back onto
+ * the wall. Renewing one returns null.
  */
 export async function renewPrayer(id: string, authorId: string) {
   const [updated] = await db
@@ -175,7 +197,8 @@ export async function renewPrayer(id: string, authorId: string) {
       and(
         eq(prayers.id, id),
         eq(prayers.authorId, authorId),
-        ne(prayers.status, 'answered')
+        ne(prayers.status, 'answered'),
+        notRemovedByModeration
       )
     )
     .returning();

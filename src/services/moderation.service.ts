@@ -16,8 +16,23 @@ export async function getPendingReports() {
   return db.select().from(reports).where(eq(reports.status, 'pending')).orderBy(reports.createdAt);
 }
 
+/**
+ * Report status is the moderation-removal marker (pj-s28-10).
+ *
+ * `'reviewed'` means one thing only: an admin pressed "Remove Content"
+ * (`rejectContent`). Both keep-content outcomes, "Dismiss Report (Keep
+ * Content)" here and plain "Dismiss", land on `'dismissed'`. The admin_actions
+ * row still records which button was used.
+ *
+ * `renewPrayer` and `markPrayerAnswered` refuse any prayer with a `'reviewed'`
+ * report, so an author cannot put moderated content back on a wall. Do not
+ * write `'reviewed'` anywhere else without revisiting those guards.
+ *
+ * Before this change approveReport also wrote `'reviewed'`, so older reviewed
+ * rows mix kept and removed content. They are all treated as removed.
+ */
 export async function approveReport(reportId: string) {
-  await db.update(reports).set({ status: 'reviewed' }).where(eq(reports.id, reportId));
+  await db.update(reports).set({ status: 'dismissed' }).where(eq(reports.id, reportId));
 }
 
 export async function rejectContent(reportId: string) {
