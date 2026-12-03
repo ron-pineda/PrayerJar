@@ -2,7 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { churches, churchMembers, prayers, prayerInteractions, prayerFlags, users } from '@/db/schema';
-import { eq, and, gte, inArray, count, sql } from 'drizzle-orm';
+import { eq, and, gte, inArray, isNull, count, sql } from 'drizzle-orm';
+import { notRemovedByModeration } from '@/services/public-visibility';
 import { render } from '@react-email/components';
 import { Resend } from 'resend';
 import ChurchDigestEmail from '@/emails/church-digest';
@@ -129,7 +130,16 @@ export async function GET(req: NextRequest) {
             gte(prayerInteractions.createdAt, sevenDaysAgo),
           )
         )
-        .where(eq(prayers.churchId, churchId))
+        // The email quotes prayer text, so only prayers still on view: active or
+        // answered, not a group prayer, not removed by moderation (pj-s28-17).
+        .where(
+          and(
+            eq(prayers.churchId, churchId),
+            inArray(prayers.status, ['active', 'answered']),
+            isNull(prayers.groupId),
+            notRemovedByModeration,
+          )
+        )
         .groupBy(prayers.id, prayers.content, prayers.category)
         .orderBy(sql`count(${prayerInteractions.id}) desc`)
         .limit(3);

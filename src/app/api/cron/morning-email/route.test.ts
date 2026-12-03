@@ -1,17 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import type { SQL } from 'drizzle-orm';
 
 let mockDbResults: unknown[][] = [];
 let callIndex = 0;
+// WHERE condition of each select, keyed by the select's call index.
+const whereBySelect: Record<number, unknown> = {};
 
 const { mockSendFn } = vi.hoisted(() => ({
   mockSendFn: vi.fn().mockResolvedValue({ id: 'mock-email-id' }),
 }));
 
 vi.mock('@/db', () => {
-  const makeChain = (result: unknown) => ({
+  const makeChain = (result: unknown, idx: number) => ({
     from: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
+    where: vi.fn(function (this: unknown, cond: unknown) {
+      whereBySelect[idx] = cond;
+      return this;
+    }),
     innerJoin: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
     groupBy: vi.fn().mockReturnThis(),
@@ -25,8 +32,9 @@ vi.mock('@/db', () => {
     get(_target, prop) {
       if (prop === 'select' || prop === 'selectDistinct') {
         return () => {
-          const result = mockDbResults[callIndex++] ?? [];
-          return makeChain(result);
+          const idx = callIndex++;
+          const result = mockDbResults[idx] ?? [];
+          return makeChain(result, idx);
         };
       }
       return undefined;
@@ -84,6 +92,7 @@ describe('GET /api/cron/morning-email', () => {
     vi.clearAllMocks();
     mockDbResults = [];
     callIndex = 0;
+    for (const k of Object.keys(whereBySelect)) delete whereBySelect[Number(k)];
     process.env.CRON_SECRET = 'test-secret';
     mockSendFn.mockResolvedValue({ id: 'mock-email-id' });
   });
@@ -182,5 +191,36 @@ describe('GET /api/cron/morning-email', () => {
     const body = await res.json();
     expect(body.sent + body.skipped).toBe(51);
     expect(body.sent).toBe(51);
+  });
+});
+
+/**
+ * pj-s28-17 (reviewer R2): the prayers emailed each morning were picked by
+ * status = 'active' and author_id <> user only. Group prayers and prayers
+ * removed by moderation went out to strangers, and `NULL <> x` is NULL, so
+ * author-less prayers were never picked. The query must match the /pray wall.
+ */
+describe('morning email picks only prayers public on the wall (pj-s28-17)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    callIndex = 0;
+    for (const k of Object.keys(whereBySelect)) delete whereBySelect[Number(k)];
+    process.env.CRON_SECRET = 'test-secret';
+  });
+
+  it('filters on status, group, moderation, and lets author-less prayers through', async () => {
+    mockDbResults = [[ELIGIBLE_USER], [{ count: 0 }], [{ count: 0 }], THREE_PRAYERS];
+    await GET(makeRequest('test-secret'));
+
+    const prayerQuery = whereBySelect[3] as SQL; // 3: prayerRows
+    const { sql: text, params } = new PgDialect().sqlToQuery(prayerQuery);
+    const sqlText = text.replace(/\s+/g, ' ');
+    expect(sqlText).toContain('"prayers"."status" = $');
+    expect(params).toContain('active');
+    expect(sqlText).toContain('"prayers"."group_id" is null');
+    expect(sqlText).toContain(`not exists (select 1 from "reports"`);
+    expect(sqlText).toContain(`"reports"."status" = 'reviewed'`);
+    expect(sqlText).toContain('("prayers"."author_id" is null or "prayers"."author_id" <> $');
+    expect(params).toContain('user-1');
   });
 });

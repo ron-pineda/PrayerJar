@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { users, prayers, prayerInteractions } from '@/db/schema';
-import { eq, and, ne, isNotNull, gte, lt, sql } from 'drizzle-orm';
+import { eq, and, ne, or, isNull, isNotNull, gte, lt, sql } from 'drizzle-orm';
+import { notRemovedByModeration } from '@/services/public-visibility';
 import { render } from '@react-email/components';
 import { Resend } from 'resend';
 import * as Sentry from '@sentry/nextjs';
@@ -101,7 +102,18 @@ export async function GET(req: NextRequest) {
             prayerCount: prayers.prayerCount,
           })
           .from(prayers)
-          .where(and(eq(prayers.status, 'active'), ne(prayers.authorId, user.id)))
+          // Only prayers that are public on the prayer wall, with the same rules
+          // as getRandomPrayer (/pray): active, not a group prayer, not removed
+          // by moderation. authorId is nullable and NULL <> x is NULL, so
+          // author-less prayers need the explicit isNull (pj-s28-17).
+          .where(
+            and(
+              eq(prayers.status, 'active'),
+              isNull(prayers.groupId),
+              notRemovedByModeration,
+              or(isNull(prayers.authorId), ne(prayers.authorId, user.id)),
+            )
+          )
           .orderBy(sql`RANDOM()`)
           .limit(3);
 

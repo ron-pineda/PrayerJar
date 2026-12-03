@@ -1,16 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { PgDialect } from 'drizzle-orm/pg-core';
+import type { SQL } from 'drizzle-orm';
 
 // --- DB mock state (captured by reference in the factory, so hoisting is fine) ---
 let mockDbResults: unknown[][] = [];
 let callIndex = 0;
+// WHERE condition of each select, keyed by the select's call index.
+const whereBySelect: Record<number, unknown> = {};
 
 // --- Mocks ---
 
 vi.mock('@/db', () => {
-  const makeChain = (result: unknown) => ({
+  const makeChain = (result: unknown, idx: number) => ({
     from: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
+    where: vi.fn(function (this: unknown, cond: unknown) {
+      whereBySelect[idx] = cond;
+      return this;
+    }),
     innerJoin: vi.fn().mockReturnThis(),
     leftJoin: vi.fn().mockReturnThis(),
     groupBy: vi.fn().mockReturnThis(),
@@ -24,8 +31,9 @@ vi.mock('@/db', () => {
     get(_target, prop) {
       if (prop === 'select' || prop === 'selectDistinct') {
         return () => {
-          const result = mockDbResults[callIndex++] ?? [];
-          return makeChain(result);
+          const idx = callIndex++;
+          const result = mockDbResults[idx] ?? [];
+          return makeChain(result, idx);
         };
       }
       return undefined;
@@ -70,6 +78,7 @@ describe('GET /api/cron/church-digest', () => {
     vi.clearAllMocks();
     mockDbResults = [];
     callIndex = 0;
+    for (const k of Object.keys(whereBySelect)) delete whereBySelect[Number(k)];
     process.env.CRON_SECRET = 'test-secret';
   });
 
@@ -136,5 +145,46 @@ describe('GET /api/cron/church-digest', () => {
     const props = vi.mocked(ChurchDigestEmail).mock.calls[0][0] as { digestUrl: string };
     expect(props.digestUrl).toMatch(/\/church\/grace-church\/dashboard$/);
     expect(props.digestUrl).not.toContain(churchId);
+  });
+});
+
+/**
+ * pj-s28-17 (reviewer R2 sweep): the digest quotes the church's top three
+ * prayers to admins and pastors, but picked them by church_id alone, so a
+ * group prayer or one removed by moderation could be quoted in the email.
+ */
+describe('church digest quotes only prayers still on view (pj-s28-17)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    callIndex = 0;
+    for (const k of Object.keys(whereBySelect)) delete whereBySelect[Number(k)];
+    process.env.CRON_SECRET = 'test-secret';
+  });
+
+  it('top prayers query filters on status, group and moderation', async () => {
+    const churchId = 'church-uuid-1';
+    mockDbResults = [
+      [{ churchId }],
+      [{ id: churchId, name: 'Grace Church', slug: 'grace-church' }],
+      [{ val: 0 }],
+      [{ val: 0 }],
+      [{ val: 0 }],
+      [{ val: 0 }],
+      [{ id: 'p1' }],
+      [{ val: 1 }],
+      [{ content: 'Heal my family', category: 'family', prayedCount: 1 }],
+      [{ email: 'pastor@grace.org' }],
+    ];
+    await GET(makeRequest('test-secret'));
+
+    const topQuery = whereBySelect[8] as SQL; // 8: topPrayers
+    const { sql: text, params } = new PgDialect().sqlToQuery(topQuery);
+    const sqlText = text.replace(/\s+/g, ' ');
+    expect(sqlText).toContain('"prayers"."church_id" = $');
+    expect(sqlText).toContain('"prayers"."status" in ($');
+    expect(params).toEqual(expect.arrayContaining([churchId, 'active', 'answered']));
+    expect(sqlText).toContain('"prayers"."group_id" is null');
+    expect(sqlText).toContain(`not exists (select 1 from "reports"`);
+    expect(sqlText).toContain(`"reports"."status" = 'reviewed'`);
   });
 });
