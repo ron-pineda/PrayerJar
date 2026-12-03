@@ -1,7 +1,6 @@
 import { db } from '@/db';
 import { prayers, prayerInteractions, churchMembers, churches } from '@/db/schema';
-import { eq, and, gt, lt, or, isNull, ne, sql, count, inArray } from 'drizzle-orm';
-import { addDays } from 'date-fns';
+import { eq, and, gt, or, isNull, ne, sql, count, inArray } from 'drizzle-orm';
 
 // Count of interactions on the user's prayers in the last 7 days
 export async function getPrayedForMeCount(userId: string): Promise<number> {
@@ -27,30 +26,10 @@ export async function getPrayedForMeCount(userId: string): Promise<number> {
   return Number(row?.count ?? 0);
 }
 
-// Count of the user's active prayers expiring within 7 days
-export async function getExpiringPrayerCount(userId: string): Promise<number> {
-  const now = new Date();
-  const sevenDaysFromNow = addDays(now, 7);
-
-  const [row] = await db
-    .select({ count: count() })
-    .from(prayers)
-    .where(
-      and(
-        eq(prayers.authorId, userId),
-        eq(prayers.status, 'active'),
-        gt(prayers.expiresAt, now),
-        lt(prayers.expiresAt, sevenDaysFromNow),
-      ),
-    );
-
-  return Number(row?.count ?? 0);
-}
-
-// Count of user's active prayers
+// Count of user's active prayers. `status` alone decides this: auto-expiry is
+// suspended (pj-s26-13), so expiresAt must not hide an active prayer
+// (pj-s28-07). The "expiring soon" count was removed for the same reason.
 export async function getActivePrayerCount(userId: string): Promise<number> {
-  const now = new Date();
-
   const [row] = await db
     .select({ count: count() })
     .from(prayers)
@@ -58,7 +37,6 @@ export async function getActivePrayerCount(userId: string): Promise<number> {
       and(
         eq(prayers.authorId, userId),
         eq(prayers.status, 'active'),
-        gt(prayers.expiresAt, now),
       ),
     );
 
@@ -67,15 +45,12 @@ export async function getActivePrayerCount(userId: string): Promise<number> {
 
 // One random community prayer (excluding user's own) for the action card
 export async function getCommunityPrayerSnippet(userId: string): Promise<{ id: string; content: string } | null> {
-  const now = new Date();
-
   const results = await db
     .select({ id: prayers.id, content: prayers.content })
     .from(prayers)
     .where(
       and(
         eq(prayers.status, 'active'),
-        gt(prayers.expiresAt, now),
         isNull(prayers.groupId),
         isNull(prayers.churchId),
         // authorId is nullable — NULL != x evaluates to NULL in SQL, so we must
@@ -119,7 +94,6 @@ export async function getUserChurch(userId: string): Promise<{ slug: string; nam
 export async function getHomepageData(userId: string) {
   const [
     prayedForMeCount,
-    expiringCount,
     activePrayerCount,
     communityPrayer,
     myIntercessionsCount,
@@ -127,7 +101,6 @@ export async function getHomepageData(userId: string) {
     church,
   ] = await Promise.all([
     getPrayedForMeCount(userId),
-    getExpiringPrayerCount(userId),
     getActivePrayerCount(userId),
     getCommunityPrayerSnippet(userId),
     getMyIntercessionsCount(userId),
@@ -136,7 +109,6 @@ export async function getHomepageData(userId: string) {
   ]);
   return {
     prayedForMeCount,
-    expiringCount,
     activePrayerCount,
     communityPrayer,
     myIntercessionsCount,

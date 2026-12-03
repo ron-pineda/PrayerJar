@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { db } from '@/db';
 import { prayers } from '@/db/schema';
-import { and, eq, gt, isNull, count } from 'drizzle-orm';
+import { and, eq, isNull, count } from 'drizzle-orm';
 
 export const metadata = {
   title: 'Pray for Someone | The Prayer Jar',
@@ -14,11 +14,11 @@ export const metadata = {
 };
 
 async function getActivePrayerCount() {
-  const now = new Date();
+  // `status` alone decides visibility; expiresAt is not a filter (pj-s28-07).
   const [row] = await db
     .select({ count: count() })
     .from(prayers)
-    .where(and(eq(prayers.status, 'active'), gt(prayers.expiresAt, now), isNull(prayers.groupId)));
+    .where(and(eq(prayers.status, 'active'), isNull(prayers.groupId)));
   return Number(row?.count ?? 0);
 }
 

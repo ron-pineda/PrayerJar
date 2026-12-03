@@ -3,7 +3,7 @@ import { authenticateApiKey } from '@/lib/api-key-auth';
 import { createPrayer, ModerationError } from '@/services/prayer.service';
 import { db } from '@/db';
 import { prayers, categoryEnum } from '@/db/schema';
-import { eq, and, gt, isNull, count } from 'drizzle-orm';
+import { eq, and, isNull, count } from 'drizzle-orm';
 import { z } from 'zod';
 
 const getQuerySchema = z.object({
@@ -37,11 +37,10 @@ export async function GET(req: NextRequest) {
   }
 
   const { category, limit, offset } = parsed.data;
-  const now = new Date();
 
+  // `status` alone decides visibility; expiresAt is not a filter (pj-s28-07).
   const conditions = [
     eq(prayers.status, 'active'),
-    gt(prayers.expiresAt, now),
     isNull(prayers.groupId),
   ];
 

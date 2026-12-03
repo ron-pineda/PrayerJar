@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { markAnsweredAction, renewPrayerAction, deletePrayerAction, updatePrayerAction } from '@/app/actions/lifecycle.actions';
+import { markAnsweredAction, deletePrayerAction, updatePrayerAction } from '@/app/actions/lifecycle.actions';
 import { submitReportAction } from '@/app/actions/report.actions';
 import type { Prayer } from '@/db/schema';
 import { formatDistanceToNow } from 'date-fns';
@@ -69,32 +69,12 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
 
   const prevCountRef = useRef(prayer.prayerCount);
 
-  // Compute days left from expiresAt
-  const daysLeft = Math.max(
-    0,
-    Math.ceil((new Date(prayer.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-  );
-
   useEffect(() => {
     if (prayer.prayerCount !== prevCountRef.current) {
       prevCountRef.current = prayer.prayerCount;
       setCountKey((k) => k + 1);
     }
   }, [prayer.prayerCount]);
-
-  async function handleRenew() {
-    setPending(true);
-    setError('');
-    const formData = new FormData();
-    formData.set('prayerId', prayer.id);
-    const result = await renewPrayerAction(formData);
-    setPending(false);
-    if (result.success) {
-      toast('Renewed — expires in 30 days');
-    } else {
-      setError(result.error);
-    }
-  }
 
   async function handleAdopt() {
     if (pending) return;
@@ -219,7 +199,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
                 ? 'Answered'
                 : localStatus === 'expired'
                 ? 'Expired'
-                : `Active · ${daysLeft} days left`}
+                : 'Active'}
             </span>
             <div className="flex items-center gap-1">
               <Button size="sm" variant="ghost" onClick={handleCopyLink} className="px-2">
@@ -229,7 +209,6 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
               <PrayerCardMenu
                 variant="own"
                 onEdit={() => setEditDialogOpen(true)}
-                onRenew={localStatus === 'active' ? handleRenew : undefined}
                 onMarkAnswered={localStatus === 'active' ? () => setTestimonyDialogOpen(true) : undefined}
                 onDelete={showDelete ? () => setDeleteDialogOpen(true) : undefined}
               />

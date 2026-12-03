@@ -9,7 +9,7 @@ import { ScrollReveal } from '@/components/scroll-reveal';
 import { getDailyVerse } from '@/lib/daily-verse';
 import { db } from '@/db';
 import { prayers, users } from '@/db/schema';
-import { eq, and, gt, ne, or, isNull, sql } from 'drizzle-orm';
+import { eq, and, ne, or, isNull, sql } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
 import { getHomepageData } from '@/services/homepage.service';
 
@@ -30,9 +30,9 @@ export const metadata: Metadata = {
 async function getStats(viewerUserId?: string | null) {
   // Mirror /pray's getRandomPrayer filters so "prayers waiting" reflects what
   // the viewer can actually intercede for: active, non-group, not their own.
+  // `status` alone decides visibility; expiresAt is not a filter (pj-s28-07).
   const activeConditions = [
     eq(prayers.status, 'active'),
-    gt(prayers.expiresAt, new Date()),
     isNull(prayers.groupId),
   ];
   // authorId is nullable (anonymous prayers) — `NULL != x` is NULL not TRUE
@@ -111,12 +111,6 @@ export default async function HomePage() {
                 {homepageData.prayedForMeCount === 1 ? 'person' : 'people'} prayed for your requests this week
               </p>
             )}
-            {homepageData.expiringCount > 0 && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                {homepageData.expiringCount}{' '}
-                {homepageData.expiringCount === 1 ? 'prayer needs' : 'prayers need'} renewal
-              </p>
-            )}
             <div className="mt-4">
               <PrayerDialog />
             </div>
@@ -137,7 +131,6 @@ export default async function HomePage() {
               <h3 className="font-semibold">Your prayers</h3>
               <p className="text-sm text-muted-foreground">
                 {homepageData.activePrayerCount} active
-                {homepageData.expiringCount > 0 ? ` · ${homepageData.expiringCount} expiring soon` : ' · all current'}
               </p>
               <a href="/my-prayers" className="inline-flex items-center text-sm font-medium text-primary hover:underline">
                 View My Prayers

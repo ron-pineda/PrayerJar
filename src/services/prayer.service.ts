@@ -64,10 +64,10 @@ export async function createPrayer(input: CreatePrayerInput) {
 }
 
 export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnly = false, excludeUserId?: string | null) {
-  const now = new Date();
+  // `status` alone decides wall visibility. Auto-expiry is suspended
+  // (pj-s26-13), so expiresAt must not hide an active prayer (pj-s28-07).
   const conditions = [
     eq(prayers.status, 'active'),
-    gt(prayers.expiresAt, now),
     isNull(prayers.groupId),
   ];
 
@@ -210,11 +210,9 @@ export async function searchPrayers(opts: {
   excludeUserId?: string | null;
 }) {
   const { query, category, urgentOnly, limit = 20, offset = 0, excludeUserId } = opts;
-  const now = new Date();
-
+  // `status` alone decides wall visibility — see getRandomPrayer (pj-s28-07).
   const conditions = [
     eq(prayers.status, 'active'),
-    gt(prayers.expiresAt, now),
     isNull(prayers.groupId),
   ];
 

@@ -7,7 +7,7 @@ import {
   users,
   churchMembers,
 } from '@/db/schema';
-import { eq, and, inArray, desc, count, gt } from 'drizzle-orm';
+import { eq, and, inArray, desc, count } from 'drizzle-orm';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -324,8 +324,7 @@ export async function getPastoralStats(churchId: string): Promise<{
   openAssignments: number;
   memberCount: number;
 }> {
-  const now = new Date();
-
+  // `status` alone decides visibility; expiresAt is not a filter (pj-s28-07).
   const [activePrayersResult] = await db
     .select({ value: count() })
     .from(prayers)
@@ -333,7 +332,6 @@ export async function getPastoralStats(churchId: string): Promise<{
       and(
         eq(prayers.churchId, churchId),
         eq(prayers.status, 'active'),
-        gt(prayers.expiresAt, now),
       ),
     );
 

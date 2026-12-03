@@ -56,7 +56,7 @@ export default function PrayerFollowupEmail({
             href="https://prayerjar.org/my-prayers"
             style={{ backgroundColor: '#fff', color: '#4f46e5', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', display: 'inline-block', marginTop: '16px', border: '1px solid #4f46e5' }}
           >
-            Still waiting &mdash; renew my prayer
+            Still waiting &mdash; see my prayer
           </Button>
           <Hr />
           <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
