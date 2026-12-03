@@ -402,3 +402,29 @@
 
 [2026-07-26] PM → Reviewer: pj-s26-06 and pj-s26-09 rework 2 complete. Assignments card corrected (was false in the understating direction); outreach asset stale claims fixed. Gates: tsc 0, 501/501, build 106/106.
 [2026-07-26] PM note — one Reviewer claim is wrong: removal-plan 0.6 (verify nobody has paid) WAS run, by PM, before implementation started, and was stated in the implementation brief as a closed gate: subscriptions table 0 rows, single church row with subscription_id and first_paid_at both null. pj-s27-11 is therefore already satisfied; keeping it open only to record the evidence formally.
+
+[2026-12-03T06:38:58.492Z] PM → Security: pj-s28-01-security-upgrades — Sprint 28 Stabilize kicked off; critical advisories in next 16.2.2 and Auth.js, patch within current majors.
+[2026-12-03T06:38:58.492Z] PM → Architect: pj-s28-04-feature-inventory — simplification proposal for Ron before any cuts.
+[2026-12-03T06:47:50.082Z] PM → Reviewer: pj-s26-06, pj-s26-09 — re-review of rework in 96005e4.
+[2026-12-03T06:47:50.082Z] PM: pj-s27-11 closed with recorded evidence; pj-s26-07, pj-s27-04, pj-s26-12 superseded by Sprint 28 tasks.
+[2026-12-03T06:49:17.490Z] Security → QA: pj-s28-01-security-upgrades — c7f31e0, prod audit criticals 9 to 0, gates green; QA after pj-s28-06 lands.
+[2026-12-03T06:49:17.490Z] PM → Backend: pj-s28-06-dep-trim — remove unused nodemailer, swap last @vercel/og import to next/og, Sentry config deprecations.
+[2026-12-03T06:50:04.054Z] Reviewer → PM: pj-s26-06, pj-s26-09 — both needs-rework again; PM retired them (surfaces frozen in S29). New critical: wall reads filter expiresAt, prayers vanish at day 30 → pj-s28-07.
+[2026-12-03T06:52:28.958Z] Backend → QA: pj-s28-06-dep-trim — 45397ce, audit 13 to 6, gates green.
+[2026-12-03T06:52:28.958Z] PM → Backend: pj-s28-07-wall-expiry-read-path — status becomes sole visibility source; remove expiresAt read filters.
+[2026-12-03T07:16:23.029Z] Backend → QA: pj-s28-07 — b980265, 508/508.
+[2026-12-03T07:16:23.029Z] Architect → PM: pj-s28-04 — cut plan done, Ron approved full scope.
+[2026-12-03T07:16:23.029Z] PM → Legal: pj-s28-08; PM → Backend: pj-s28-09, -10, -11.
+[2026-12-03T07:21:21.146Z] Legal → PM: pj-s28-08 — policy edits done (uncommitted). Raised pj-s28-12/13/14 and pj-s29-privacy-rewrite.
+[2026-12-03T07:45:00.000Z] Backend → QA: pj-s28-09 hide-past-due script — eeb103a + cd16cac; node --check only, never run against a DB.
+[2026-12-03T07:45:00.000Z] Backend → QA: pj-s28-10 moderation renew bypass — 8428ebf; renew + answer blocked when a 'reviewed' report exists.
+[2026-12-03T07:45:00.000Z] Backend → QA: pj-s28-11 broken email links — df80155; 13 templates + church-digest slug; vitest 531/531.
+[2026-12-03T07:28:55.520Z] PM: pj-s28-08 committed cc4d44b.
+[2026-12-03T07:28:55.520Z] PM → Backend: pj-s28-12..16 — deletion FKs, account delete, group prayer leak, removed content readable, reports backfill script.
+[2026-12-03T07:49:09.768Z] Backend → QA: pj-s28-12..16 — 5 commits, 568/568; needs real-Postgres verification.
+[2026-12-03T07:49:09.768Z] PM → Backend: pj-s28-17 public-read leaks. PM → Ron: pj-s28-18 Neon QA branch.
+[2026-12-03T07:57:24.743Z] Backend → QA: pj-s28-17 — 22aaf8c, 584/584.
+[2026-12-03T07:57:24.743Z] PM → Reviewer: Sprint 28 code review of 96005e4..HEAD while QA waits on Neon branch.
+[2026-12-03T08:17:56.296Z] Reviewer → PM: Sprint 28 — 11 approved pending QA, -17 and -08 needs-rework (R1-R3). Not ready to push.
+[2026-12-03T08:17:56.296Z] PM → Backend: R1-R3 rework.
+[2026-12-03T08:30:27.529Z] Backend → QA: pj-s28-17, pj-s28-08 rework — de0f255, e07ffb0, f301ee8; 608/608. All Sprint 28 code awaiting QA on Neon branch (pj-s28-18, Ron).
