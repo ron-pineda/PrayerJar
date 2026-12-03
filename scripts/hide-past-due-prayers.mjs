@@ -51,7 +51,10 @@ async function main() {
   console.log(`answered prayers: ${answeredBefore} (will not be touched)`);
 
   const pastDue = await sql`
-    select id, created_at, expires_at, left(content, 40) as preview
+    select id,
+           to_char(created_at, 'YYYY-MM-DD HH24:MI') as created,
+           to_char(expires_at, 'YYYY-MM-DD HH24:MI') as expires,
+           left(content, 40) as preview
       from prayers
      where status = 'active' and expires_at < ${cutoff}::timestamptz
      order by created_at`;
@@ -72,9 +75,9 @@ async function main() {
 
   console.log(`\n${pastDue.length} active prayer(s) past the old 30-day promise would be set to expired:`);
   for (const p of pastDue) {
-    const created = new Date(p.created_at).toISOString().slice(0, 10);
-    const expires = new Date(p.expires_at).toISOString().slice(0, 10);
-    console.log(`  ${p.id}  created ${created}  expires ${expires}  ${String(p.preview).replace(/\s+/g, ' ')}…`);
+    // Dates are formatted in SQL: expires_at is a timestamp without time zone,
+    // and the JS driver would read it as local time.
+    console.log(`  ${p.id}  created ${p.created}  expires ${p.expires}  ${String(p.preview).replace(/\s+/g, ' ')}…`);
   }
 
   if (!COMMIT) {
@@ -87,14 +90,15 @@ async function main() {
        set status = 'expired'
      where status = 'active'
        and expires_at < ${cutoff}::timestamptz
-    returning id, expires_at`;
+    returning id, (expires_at < ${cutoff}::timestamptz) as before_cutoff`;
 
   console.log(`\nhid ${updated.length} prayer(s)`);
 
   let failed = false;
 
-  const cutoffMs = new Date(cutoff).getTime();
-  const outOfRange = updated.filter((r) => new Date(r.expires_at).getTime() >= cutoffMs);
+  // Compared in SQL, not JS: expires_at has no time zone, so a JS Date
+  // comparison would shift by the local offset.
+  const outOfRange = updated.filter((r) => r.before_cutoff !== true);
   if (outOfRange.length > 0) {
     console.error(`\nERROR: ${outOfRange.length} updated row(s) had expires_at >= cutoff:`);
     for (const r of outOfRange) console.error(`  ${r.id}`);
