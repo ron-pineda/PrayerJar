@@ -5,6 +5,8 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
 import { logModerationRejection } from './moderation-log.service';
+import { notRemovedByModeration } from './public-visibility';
+import { toPublicPrayer } from '@/lib/public-prayer';
 
 export type CreatePrayerInput = {
   content: string;
@@ -65,11 +67,14 @@ export async function createPrayer(input: CreatePrayerInput) {
 }
 
 export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnly = false, excludeUserId?: string | null) {
-  // `status` alone decides wall visibility. Auto-expiry is suspended
-  // (pj-s26-13), so expiresAt must not hide an active prayer (pj-s28-07).
+  // `status` decides wall visibility. Auto-expiry is suspended (pj-s26-13),
+  // so expiresAt must not hide an active prayer (pj-s28-07). Content removed
+  // by moderation stays off the wall even if its status says active
+  // (pj-s28-17).
   const conditions = [
     eq(prayers.status, 'active'),
     isNull(prayers.groupId),
+    notRemovedByModeration,
   ];
 
   if (category !== 'any') conditions.push(eq(prayers.category, category));
@@ -98,16 +103,6 @@ export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnl
 
   return results[0] ?? null;
 }
-
-/**
- * NOT EXISTS guard: the prayer has no report an admin actioned with "Remove
- * Content" (that button sets the report to `'reviewed'`; see
- * moderation.service.ts). Added to author-initiated status changes so
- * moderated content cannot go back on the prayer wall or the praise wall
- * (pj-s28-10), and to public reads so it cannot be read either (pj-s28-15).
- * Written as raw SQL so it correlates on the prayers row in scope.
- */
-const notRemovedByModeration = sql`not exists (select 1 from ${reports} where ${reports.prayerId} = ${prayers.id} and ${reports.status} = 'reviewed')`;
 
 /**
  * Unfiltered read. For callers that must see any prayer: the admin report
@@ -335,10 +330,11 @@ export async function searchPrayers(opts: {
   excludeUserId?: string | null;
 }) {
   const { query, category, urgentOnly, limit = 20, offset = 0, excludeUserId } = opts;
-  // `status` alone decides wall visibility — see getRandomPrayer (pj-s28-07).
+  // Same wall visibility as getRandomPrayer (pj-s28-07, pj-s28-17).
   const conditions = [
     eq(prayers.status, 'active'),
     isNull(prayers.groupId),
+    notRemovedByModeration,
   ];
 
   if (category && category !== 'any') {
@@ -386,11 +382,16 @@ export async function getAnsweredPrayersFiltered(
   }
   // 'all' — no date filter
 
-  return db
+  const rows = await db
     .select()
     .from(prayers)
     .where(and(...conditions))
     .orderBy(prayers.createdAt);
+
+  // The praise wall hands these rows to a client component and returns them
+  // from a server action, so they must be the public shape: no authorId, no
+  // coordinates (pj-s28-17).
+  return rows.map(toPublicPrayer);
 }
 
 
@@ -402,6 +403,7 @@ export async function getTestimonyById(prayerId: string) {
       testimonyStory: prayers.testimonyStory,
       answeredAt: prayers.answeredAt,
       category: prayers.category,
+      isAnonymous: prayers.isAnonymous,
       authorId: prayers.authorId,
       videoUrl: prayers.videoUrl,
     })
@@ -422,17 +424,22 @@ export async function getTestimonyById(prayerId: string) {
 
   if (!row) return null;
 
+  const { authorId, ...prayer } = row;
+
+  // An anonymous prayer has no public author: the page and its share metadata
+  // must not show "Shared by {first name}", so the user is never even looked
+  // up (pj-s28-17). authorId itself never leaves this function.
   let author: { name: string | null; createdAt: Date } | null = null;
-  if (row.authorId) {
+  if (authorId && !row.isAnonymous) {
     const [user] = await db
       .select({ name: users.name, createdAt: users.createdAt })
       .from(users)
-      .where(eq(users.id, row.authorId))
+      .where(eq(users.id, authorId))
       .limit(1);
     if (user) {
       author = { name: user.name ? user.name.split(' ')[0] : null, createdAt: user.createdAt };
     }
   }
 
-  return { prayer: { ...row }, author };
+  return { prayer, author };
 }

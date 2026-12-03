@@ -5,6 +5,7 @@ import { db } from '@/db';
 import { prayers, categoryEnum } from '@/db/schema';
 import { eq, and, isNull, count } from 'drizzle-orm';
 import { z } from 'zod';
+import { notRemovedByModeration } from '@/services/public-visibility';
 
 const getQuerySchema = z.object({
   category: z.string().optional(),
@@ -38,10 +39,12 @@ export async function GET(req: NextRequest) {
 
   const { category, limit, offset } = parsed.data;
 
-  // `status` alone decides visibility; expiresAt is not a filter (pj-s28-07).
+  // `status` decides visibility; expiresAt is not a filter (pj-s28-07).
+  // Content removed by moderation is excluded (pj-s28-17).
   const conditions = [
     eq(prayers.status, 'active'),
     isNull(prayers.groupId),
+    notRemovedByModeration,
   ];
 
   if (category) {

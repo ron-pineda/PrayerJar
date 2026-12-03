@@ -122,3 +122,75 @@ describe('public reads hide content removed by moderation (pj-s28-15)', () => {
     }
   });
 });
+
+/**
+ * pj-s28-17: /testimony/[id] showed "Shared by {first name}" on prayers the
+ * author posted anonymously, and the praise wall shipped full rows (authorId,
+ * latitude, longitude) to a client component and out of a server action.
+ */
+const PRIVATE_KEYS = ['authorId', 'latitude', 'longitude', 'country', 'groupId', 'churchId'];
+
+const fullRow = {
+  id: 'p1',
+  content: 'Healing for my mother',
+  category: 'health',
+  tags: [],
+  isUrgent: false,
+  isAnonymous: true,
+  status: 'answered',
+  suggestedVerse: null,
+  imageUrl: null,
+  prayerCount: 4,
+  createdAt: new Date('2026-01-01'),
+  answeredAt: new Date('2026-02-01'),
+  testimony: null,
+  testimonyStory: 'She recovered.',
+  authorId: 'author-secret',
+  latitude: 40.7128,
+  longitude: -74.006,
+  country: 'US',
+  groupId: null,
+  churchId: null,
+  expiresAt: new Date('2026-01-31'),
+  videoUrl: null,
+  // users columns, for the author lookup in getTestimonyById
+  name: 'Ruth Example',
+};
+
+describe('testimony respects isAnonymous (pj-s28-17)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('anonymous prayer: no author, and the users table is never queried', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: true }]);
+    const data = await getTestimonyById('p1');
+    expect(data).not.toBeNull();
+    expect(data!.author).toBeNull();
+    // One select (the testimony); no second select against users.
+    expect(dbMock.select).toHaveBeenCalledTimes(1);
+  });
+
+  it('named prayer: first name only', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: false }]);
+    const data = await getTestimonyById('p1');
+    expect(data!.author?.name).toBe('Ruth');
+  });
+
+  it('never returns authorId', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: false }]);
+    const data = await getTestimonyById('p1');
+    expect(data!.prayer).not.toHaveProperty('authorId');
+    expect(JSON.stringify(data)).not.toContain('author-secret');
+  });
+});
+
+describe('praise wall returns the public shape (pj-s28-17)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('getAnsweredPrayersFiltered strips authorId, coordinates and scoping ids', async () => {
+    installDbMock([fullRow]);
+    const rows = await getAnsweredPrayersFiltered('all');
+    expect(rows).toHaveLength(1);
+    for (const key of PRIVATE_KEYS) expect(rows[0]).not.toHaveProperty(key);
+    expect(rows[0]).toMatchObject({ id: 'p1', content: fullRow.content, testimonyStory: 'She recovered.' });
+  });
+});

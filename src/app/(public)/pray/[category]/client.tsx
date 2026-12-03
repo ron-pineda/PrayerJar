@@ -4,9 +4,9 @@ import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { GuidedPrayer } from '@/components/guided-prayer';
 import { Button } from '@/components/ui/button';
-import type { Prayer } from '@/db/schema';
+import type { PublicPrayer } from '@/lib/public-prayer';
 
-async function fetchRandomPrayer(category: string, urgent?: string): Promise<Prayer | null> {
+async function fetchRandomPrayer(category: string, urgent?: string): Promise<PublicPrayer | null> {
   const params = new URLSearchParams({ category });
   if (urgent) params.set('urgent', urgent);
   const res = await fetch(`/api/v1/prayers/random?${params.toString()}`, { cache: 'no-store' });
@@ -23,7 +23,7 @@ export default function PrayByCategoryClient({
   urgent?: string;
 }) {
   const router = useRouter();
-  const [prayer, setPrayer] = useState<Prayer | null | 'loading' | 'empty'>('loading');
+  const [prayer, setPrayer] = useState<PublicPrayer | null | 'loading' | 'empty'>('loading');
   const [fetchKey, setFetchKey] = useState(0);
 
   const PrayerLoader = useCallback(() => {

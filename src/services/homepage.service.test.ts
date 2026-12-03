@@ -6,6 +6,7 @@ vi.mock('@/db/schema', () => ({
   prayerInteractions: {},
   churchMembers: {},
   churches: {},
+  reports: {},
 }));
 
 import { getMyIntercessionsCount, getMyAnsweredCount, getUserChurch } from './homepage.service';

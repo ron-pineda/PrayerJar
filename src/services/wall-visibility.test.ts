@@ -144,3 +144,41 @@ describe('wall visibility ignores expiresAt (pj-s28-07)', () => {
     expectStatusOnlyVisibility(whereClauses[0]);
   });
 });
+
+/**
+ * pj-s28-17: the wall reads behind /pray, /browse, the random/search APIs and
+ * the homepage card filtered on status only. A prayer an admin removed via
+ * "Remove Content" could be put back to active by its author before pj-s28-10,
+ * so status alone does not prove it was not removed. Each wall read must carry
+ * the same NOT EXISTS guard as the single-prayer reads (pj-s28-15).
+ */
+const MODERATION_GUARD =
+  /not exists \(select 1 from "reports" where "reports"\."prayer_id" = "prayers"\."id" and "reports"\."status" = 'reviewed'\)/;
+
+describe('wall reads hide content removed by moderation (pj-s28-17)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('getRandomPrayer (/pray, random API) excludes removed content', async () => {
+    installDbMock([]);
+    await getRandomPrayer('any');
+    expect(renderedSql(whereClauses[0])).toMatch(MODERATION_GUARD);
+  });
+
+  it('getRandomPrayer with a viewer applies the guard to the wall query, not just the subquery', async () => {
+    installDbMock([]);
+    await getRandomPrayer('health', true, 'viewer-1');
+    expect(renderedSql(whereClauses[whereClauses.length - 1])).toMatch(MODERATION_GUARD);
+  });
+
+  it('searchPrayers (/browse, search API) excludes removed content', async () => {
+    installDbMock([]);
+    await searchPrayers({ query: 'dad', category: 'any', excludeUserId: 'viewer-1' });
+    expect(renderedSql(whereClauses[0])).toMatch(MODERATION_GUARD);
+  });
+
+  it('getCommunityPrayerSnippet (homepage card) excludes removed content', async () => {
+    installDbMock([]);
+    await getCommunityPrayerSnippet('viewer-1');
+    expect(renderedSql(whereClauses[0])).toMatch(MODERATION_GUARD);
+  });
+});

@@ -2,14 +2,14 @@ import Image from 'next/image';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import type { Prayer } from '@/db/schema';
+import type { PublicPrayer } from '@/lib/public-prayer';
 import { formatDistanceToNow } from 'date-fns';
 import { ShareButtons } from '@/components/share-buttons';
 import Link from 'next/link';
 import { ArrowRight, Sparkles, Star } from 'lucide-react';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
 
-export function PraiseCard({ prayer }: { prayer: Prayer }) {
+export function PraiseCard({ prayer }: { prayer: PublicPrayer }) {
   const Icon = CATEGORY_ICONS[prayer.category] ?? Star;
   const ago = formatDistanceToNow(new Date(prayer.answeredAt ?? prayer.createdAt), { addSuffix: true });
   const story = prayer.testimonyStory ?? prayer.testimony;

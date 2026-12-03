@@ -12,7 +12,7 @@ import { Flag } from 'lucide-react';
 import { prayForRequestAction } from '@/app/actions/interaction.actions';
 import { generateEncouragementAction } from '@/app/actions/ai.actions';
 import { submitReportAction } from '@/app/actions/report.actions';
-import type { Prayer } from '@/db/schema';
+import type { PublicPrayer } from '@/lib/public-prayer';
 import { ShareButtons } from '@/components/share-buttons';
 
 type Stage = 'reading' | 'prayed' | 'message' | 'done';
@@ -21,7 +21,7 @@ export function GuidedPrayer({
   prayer,
   onPrayForAnother,
 }: {
-  prayer: Prayer;
+  prayer: PublicPrayer;
   onPrayForAnother: () => void;
 }) {
   const [stage, setStage] = useState<Stage>('reading');

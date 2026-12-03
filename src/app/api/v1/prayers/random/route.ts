@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { getRandomPrayer } from '@/services/prayer.service';
 import { auth } from '@/lib/auth';
 import type { CategoryValue } from '@/db/schema';
+import { toPublicPrayer } from '@/lib/public-prayer';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -14,7 +15,8 @@ export async function GET(request: NextRequest) {
     if (!prayer) {
       return Response.json({ prayer: null }, { status: 200 });
     }
-    return Response.json({ prayer }, { status: 200 });
+    // Public shape only: no authorId or coordinates (pj-s28-17).
+    return Response.json({ prayer: toPublicPrayer(prayer) }, { status: 200 });
   } catch (err) {
     console.error('[prayers/random]', err);
     return Response.json({ error: 'Internal server error' }, { status: 500 });

@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { searchPrayers } from '@/services/prayer.service';
 import type { CategoryValue } from '@/db/schema';
+import { toPublicPrayer } from '@/lib/public-prayer';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -12,7 +13,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const results = await searchPrayers({ query: q, category, urgentOnly: urgent, limit, offset });
-    return Response.json(results);
+    // Public shape only: no authorId or coordinates (pj-s28-17).
+    return Response.json(results.map(toPublicPrayer));
   } catch {
     return Response.json({ error: 'Failed to search prayers' }, { status: 500 });
   }

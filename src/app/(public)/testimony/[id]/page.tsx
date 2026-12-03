@@ -44,7 +44,7 @@ export default async function TestimonyPage({
           <Badge variant="secondary" className="capitalize">{categoryLabel}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">Answered on {answeredDate}</p>
-        {author?.name && (
+        {!prayer.isAnonymous && author?.name && (
           <p className="text-sm text-muted-foreground mt-1">Shared by {author.name}</p>
         )}
       </div>

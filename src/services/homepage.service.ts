@@ -1,6 +1,7 @@
 import { db } from '@/db';
 import { prayers, prayerInteractions, churchMembers, churches } from '@/db/schema';
 import { eq, and, gt, or, isNull, ne, sql, count, inArray } from 'drizzle-orm';
+import { notRemovedByModeration } from './public-visibility';
 
 // Count of interactions on the user's prayers in the last 7 days
 export async function getPrayedForMeCount(userId: string): Promise<number> {
@@ -53,6 +54,8 @@ export async function getCommunityPrayerSnippet(userId: string): Promise<{ id: s
         eq(prayers.status, 'active'),
         isNull(prayers.groupId),
         isNull(prayers.churchId),
+        // Removed by moderation stays off the homepage card (pj-s28-17).
+        notRemovedByModeration,
         // authorId is nullable — NULL != x evaluates to NULL in SQL, so we must
         // explicitly allow anonymous (NULL-authored) prayers through.
         or(isNull(prayers.authorId), ne(prayers.authorId, userId))!,
