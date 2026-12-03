@@ -106,7 +106,7 @@ const FEATURES: FeatureCategory[] = [
       { name: 'Prayed-for notification', desc: 'Get notified when someone prays for your request.' },
       { name: 'Message notification', desc: 'Get notified when someone leaves you an encouraging message.' },
       { name: 'Badge notification', desc: 'Get notified when you earn a new badge.' },
-      { name: 'Weekly digest', desc: 'Optional weekly summary of your prayer activity.' },
+      { name: 'Morning email', desc: 'Optional email each morning with a verse, your prayer activity, and a few requests to pray for.' },
       { name: 'Email frequency control', desc: 'Choose real-time, daily digest, weekly digest, or off.' },
       { name: 'Quiet Hours', desc: 'Suppress notifications during a custom time window (e.g. 10 PM–7 AM) in your timezone.' },
       { name: 'Per-event toggles', desc: 'Individually enable/disable each notification type from Settings.' },

@@ -154,8 +154,15 @@ export default async function SettingsPage() {
                   uncheckedValue="off"
                 />
               </div>
-              <div className="flex items-center justify-between">
-                <Label htmlFor="notifyOnDigest">Weekly digest</Label>
+              <div className="flex items-center justify-between gap-4">
+                {/* notifyOnDigest gates the daily 7am morning email
+                    (api/cron/morning-email), not a weekly digest. */}
+                <div className="space-y-1">
+                  <Label htmlFor="notifyOnDigest">Morning email</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Each morning: a verse, your prayer activity, and a few requests to pray for.
+                  </p>
+                </div>
                 <Switch
                   id="notifyOnDigest"
                   name="notifyOnDigest"

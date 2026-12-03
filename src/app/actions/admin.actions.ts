@@ -30,11 +30,16 @@ export async function rejectContentAction(formData: FormData) {
   const reportId = formData.get('reportId') as string;
   await rejectContent(reportId);
   try {
+    // "Remove Content". This logged 'dismiss_report' until pj-s28-15, the same
+    // label as plain Dismiss. admin_action_type has no remove-content value
+    // and adding one needs a migration, so 'hide_prayer' (what removal does:
+    // the prayer goes to 'expired') plus a note is the accurate label.
     await db.insert(adminActions).values({
       adminEmail: email,
-      action: 'dismiss_report',
+      action: 'hide_prayer',
       targetType: 'report',
       targetId: reportId,
+      notes: 'remove_content via report queue',
     });
   } catch (err) {
     console.error('[rejectContentAction] failed to write admin_actions row:', err);

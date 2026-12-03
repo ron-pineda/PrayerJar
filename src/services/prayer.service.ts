@@ -100,6 +100,16 @@ export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnl
 }
 
 /**
+ * NOT EXISTS guard: the prayer has no report an admin actioned with "Remove
+ * Content" (that button sets the report to `'reviewed'`; see
+ * moderation.service.ts). Added to author-initiated status changes so
+ * moderated content cannot go back on the prayer wall or the praise wall
+ * (pj-s28-10), and to public reads so it cannot be read either (pj-s28-15).
+ * Written as raw SQL so it correlates on the prayers row in scope.
+ */
+const notRemovedByModeration = sql`not exists (select 1 from ${reports} where ${reports.prayerId} = ${prayers.id} and ${reports.status} = 'reviewed')`;
+
+/**
  * Unfiltered read. For callers that must see any prayer: the admin report
  * queue and the user's own journal. Public pages use getPublicPrayerById.
  */
@@ -112,14 +122,27 @@ export async function getPrayerById(id: string) {
  * The read behind every public single-prayer surface: /p/[id] and its
  * metadata, the OG image routes, and GET /api/v1/prayers/[id].
  *
- * A group prayer (groupId set) is visible to group members only, so it is
- * treated as not found here (pj-s28-14).
+ * Not found unless all three hold:
+ *   - status is active or answered (expired covers both an author's own
+ *     expiry and moderation removal),
+ *   - groupId is null: group prayers are for members only (pj-s28-14),
+ *   - no "Remove Content" report exists (pj-s28-15). Before pj-s28-10 an
+ *     author could renew or answer removed content back to active/answered,
+ *     so status alone does not prove it was not removed.
+ * Authors still see their own prayers in /my-prayers (getPrayersByAuthor).
  */
 export async function getPublicPrayerById(id: string) {
   const results = await db
     .select()
     .from(prayers)
-    .where(and(eq(prayers.id, id), isNull(prayers.groupId)))
+    .where(
+      and(
+        eq(prayers.id, id),
+        inArray(prayers.status, ['active', 'answered']),
+        isNull(prayers.groupId),
+        notRemovedByModeration
+      )
+    )
     .limit(1);
   return results[0] ?? null;
 }
@@ -131,15 +154,6 @@ export async function getPrayersByAuthor(authorId: string) {
     .where(eq(prayers.authorId, authorId))
     .orderBy(prayers.createdAt);
 }
-
-/**
- * NOT EXISTS guard: the prayer has no report an admin actioned with "Remove
- * Content" (that button sets the report to `'reviewed'`; see
- * moderation.service.ts). Added to author-initiated status changes so
- * moderated content cannot go back on the prayer wall or the praise wall
- * (pj-s28-10). Written as raw SQL so it correlates on the row being updated.
- */
-const notRemovedByModeration = sql`not exists (select 1 from ${reports} where ${reports.prayerId} = ${prayers.id} and ${reports.status} = 'reviewed')`;
 
 export async function markPrayerAnswered(
   id: string,
@@ -301,7 +315,8 @@ export async function expireOverduePrayers() {
 }
 
 export async function getAnsweredPrayers(category?: CategoryValue) {
-  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId)];
+  // Praise wall: hide anything moderation removed (pj-s28-15).
+  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId), notRemovedByModeration];
   if (category) conditions.push(eq(prayers.category, category));
 
   return db
@@ -356,7 +371,8 @@ export async function getAnsweredPrayersFiltered(
   period: 'week' | 'month' | 'all',
   category?: CategoryValue,
 ) {
-  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId)];
+  // Praise wall: hide anything moderation removed (pj-s28-15).
+  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId), notRemovedByModeration];
   if (category) conditions.push(eq(prayers.category, category));
 
   if (period === 'week') {
@@ -390,8 +406,18 @@ export async function getTestimonyById(prayerId: string) {
       videoUrl: prayers.videoUrl,
     })
     .from(prayers)
-    // Group prayers are members-only (pj-s28-14).
-    .where(and(eq(prayers.id, prayerId), isNotNull(prayers.answeredAt), isNull(prayers.groupId)))
+    // Group prayers are members-only (pj-s28-14). answeredAt alone is not
+    // enough: "Remove Content" sets status 'expired' but leaves answeredAt,
+    // so removed testimonies stayed readable here (pj-s28-15).
+    .where(
+      and(
+        eq(prayers.id, prayerId),
+        isNotNull(prayers.answeredAt),
+        eq(prayers.status, 'answered'),
+        isNull(prayers.groupId),
+        notRemovedByModeration
+      )
+    )
     .limit(1);
 
   if (!row) return null;

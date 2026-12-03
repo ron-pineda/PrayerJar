@@ -191,7 +191,7 @@ const SECTIONS: Section[] = [
       },
       {
         heading: 'Notification types',
-        body: 'Toggle each event type individually: someone prays for you, someone leaves a message, you earn a badge, weekly digest.',
+        body: 'Toggle each event type individually: someone prays for you, someone leaves a message, you earn a badge, the daily morning email.',
       },
       {
         heading: 'Quiet Hours',
