@@ -432,3 +432,4 @@
 [2026-12-22T21:42:45.491Z] QA → DevOps: pj-s28-20 deploy workflow failing since April; migrations skipped.
 [2026-12-22T21:48:29.723Z] Ron → QA: pj-s28-19 migration 0033 applied to prod; session lookup verified live.
 [2026-12-22T22:11:27.056Z] QA → Ron: Sprint 28 passed on the Neon branch; ready to push. Deletion decisions D1-D5 approved.
+[2026-12-22T22:16:31.584Z] QA → Ron: Sprint 28 released (11ba86f), live smoke passed. One manual prayer round-trip left before close.

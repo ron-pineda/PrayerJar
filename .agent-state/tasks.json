@@ -6971,17 +6971,18 @@
     "id": "pj-s28-01-security-upgrades",
     "sprint": "28",
     "title": "Patch critical advisories: Next, Auth.js, Capacitor, transitive",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Security",
     "priority": "critical",
     "description": "npm audit (2026-12-03) shows criticals in prod deps: next 16.2.2 (RSC DoS, proxy redirect cache poisoning, CSP-nonce XSS; fixed >=16.4.5), @auth/core via next-auth beta.30 (email homoglyph bypass on magic-link, getToken crash), @capacitor/* 8.3 (proxy origin issue), tar, cross-spawn. Upgrade within current majors, read node_modules/next/dist/docs for any breaking notes, keep checks:[] on Google provider. Gates: tsc 0, vitest all pass, next build green, npm audit --omit=dev no criticals.",
     "notes": [
       "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product.",
       "[Security, 2026-12-03] c7f31e0 local. next 16.5.0, next-auth beta.32, @auth/core 0.41.3, capacitor 8.6.3, audit fix. Prod criticals 9 to 0. tsc 0, 501/501, build green, lint 131 unchanged (react-hooks pinned 7.0.1). Residual: nodemailer, @vercel/og, OAuth checks:[] CSRF.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7004,15 +7005,16 @@
     "id": "pj-s28-03-delete-test-church",
     "sprint": "28",
     "title": "Delete the Test Church row from production",
-    "status": "approved",
+    "status": "done",
     "assigned_to": "Ron",
     "priority": "high",
     "description": "Supersedes pj-s26-12. Ron runs: node scripts/delete-test-church.mjs (dry run) then with --commit. Cascades to 2 rows. Destructive prod writes are Ron-only.",
     "notes": [
-      "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product."
+      "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product.",
+      "[Ron, 2026-12-22] Deleted from prod; 11 prayers and 6 users unchanged; page returns 404."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T06:38:58.492Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7043,27 +7045,29 @@
     "notes": [
       "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product.",
       "[QA, 2026-12-22] Started. FK audit matches account.service.ts; 0 subscriptions, 0 reports, 0 past-due prayers on the branch. R1-R3 rework reads correct. Deletion paths not yet run.",
-      "[QA, 2026-12-22] Neon branch: deletion.integration.test.ts 8/8, unit 608/608, tsc 0, delete-test-church rehearsed OK; hide-past-due and backfill scripts have nothing to change. Not run: morning-email query, clean Linux build. Remaining: live smoke after deploy."
+      "[QA, 2026-12-22] Neon branch: deletion.integration.test.ts 8/8, unit 608/608, tsc 0, delete-test-church rehearsed OK; hide-past-due and backfill scripts have nothing to change. Not run: morning-email query, clean Linux build. Remaining: live smoke after deploy.",
+      "[QA, 2026-12-22] Live smoke passed: 18/18 routes, health, OG images, session lookup, prayer page. Ron confirmed sign-in. Remaining: Ron posts, prays for and deletes one prayer on live."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-22T22:11:27.056Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-06-dep-trim",
     "sprint": "28",
     "title": "Drop unused nodemailer and @vercel/og; fix Sentry config deprecations",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "Follow-ups from pj-s28-01. nodemailer is not imported anywhere (high advisory, blocked by next-auth peer range). src/app/opengraph-image.tsx is the last @vercel/og user (high advisory via satori/sharp); switch to next/og like the /api/og routes. Sentry 10.78 warns withSentryConfig should come from @sentry/nextjs/config and disableLogger is deprecated.",
     "notes": [
       "[PM, 2026-12-03] Opened from Security residuals.",
       "[Backend, 2026-12-03] 45397ce local. nodemailer and @vercel/og removed, opengraph-image on next/og (200 image/png verified), Sentry config import and option updated. Prod audit 13 to 6 (1 high, tar via capacitor cli). Gates green.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7085,24 +7089,25 @@
     "id": "pj-s28-07-wall-expiry-read-path",
     "sprint": "28",
     "title": "Prayers still vanish from the wall at day 30 despite expiry suspension",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "critical",
     "description": "pj-s26-13 suspended the expire cron, but every wall read still filters gt(prayers.expiresAt, now): prayer.service.ts:70 and :217, homepage.service.ts:42/61/78, (public)/page.tsx:35, (public)/pray/page.tsx:21, v2 prayers, pastoral.service.ts:336. New prayers get expiresAt +30d, so they silently leave /browse, /pray and home at day 30 while status stays active. Fix: status is the single source of truth for visibility; remove expiresAt read filters; drop the N days left badge on prayer-card. Keep the column. Add regression tests.",
     "notes": [
       "[Reviewer, 2026-12-03] Found during pj-s26-06 re-review. Core-loop bug: the empty-wall problem pj-s26-13 was meant to prevent is still happening, just per-prayer.",
       "[Backend, 2026-12-03] b980265 local. Visibility is status-only across wall, home, pray, v2, pastoral stats; countdown and renew prompt removed; 7 regression tests, 508/508, tsc 0, build green, lint 131.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-08-policy-no-expiry",
     "sprint": "28",
     "title": "Privacy and terms: requests stay up until answered or deleted",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Legal",
     "priority": "critical",
     "description": "Ron decided: new rule going forward. privacy/page.tsx:42 and terms/page.tsx:35 still promise 30-day expiry and removal from the public feed. Update both and the last-updated date. Must ship in the same push as b980265.",
@@ -7111,85 +7116,90 @@
       "[Legal, 2026-12-03] Privacy retention section and terms updated, dated Dec 3 2026. Uncommitted; PM commits after Backend batch. Flagged: delete FK failures, account delete, group prayers on /p/[id], privacy third-party and collection lists incomplete.",
       "[PM, 2026-12-03] Committed cc4d44b.",
       "[Reviewer, 2026-12-03] R3 privacy says contact us to delete account (self-serve exists); deleted prayer removed for good is false while Blob media files persist.",
-      "[Backend, 2026-12-03] Rework f301ee8: self-serve deletion described; prayer media deleted from Blob on prayer and account delete; script comment fixed."
+      "[Backend, 2026-12-03] Rework f301ee8: self-serve deletion described; prayer media deleted from Blob on prayer and account delete; script comment fixed.",
+      "[QA, 2026-12-22] Live in 11ba86f. Rework R1-R3 re-reviewed in code; testimony API tested on the Neon branch. Morning-email query checked by reading only."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:30:27.529Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-09-hide-past-due-script",
     "sprint": "28",
     "title": "One-time guarded script: hide prayers already past 30 days",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "critical",
     "description": "Honor the old promise for prayers posted under it. Guarded dry-run-default script that sets status expired where status active and expires_at < now (same as expireOverduePrayers, once). Ron runs it before pushing b980265. Restored 11 carry +365d and are untouched.",
     "notes": [
       "[PM, 2026-12-03] Opened from pj-s28-07 and Architect findings.",
       "[Backend, 2026-12-03] scripts/hide-past-due-prayers.mjs (eeb103a + cd16cac). Dry run default, --commit executes. Cutoff read once from db now() and reused; asserts answered count unchanged, every updated row expires_at < cutoff (compared in SQL), and every pre-snapshotted active id with expires_at >= cutoff still active; exit(1) otherwise. Only node --check run; never executed against any DB. Run: node --env-file=.env.local scripts/hide-past-due-prayers.mjs [--commit].",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-10-moderation-renew-bypass",
     "sprint": "28",
     "title": "Authors can renew a prayer removed by moderation",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "moderation.service rejectContent sets status expired; renewPrayer only blocks answered, so an author can restore moderated content via PATCH action renew or renewPrayerAction. Block renewal of moderation-removed prayers, preferably without a schema change.",
     "notes": [
       "[PM, 2026-12-03] Opened from pj-s28-07 and Architect findings.",
       "[Backend, 2026-12-03] 8428ebf. No schema change. Marker = reports.status 'reviewed' (now written only by Remove Content; approveReport/Keep Content now writes 'dismissed'). renewPrayer AND markPrayerAnswered carry NOT EXISTS(reviewed report on this prayer). Historic 'reviewed' rows (mix of kept+removed) are all treated as removed. Tests: src/services/moderation-renewal.test.ts renders the WHERE SQL (mutation-checked). Open: getPrayerById (/p/[id], GET /api/v1/prayers/[id]) and getTestimonyById still serve removed content.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-11-morning-email-link",
     "sprint": "28",
     "title": "Daily morning email links to a page that does not exist",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "medium",
     "description": "morning-email links to /settings/notifications, which 404s. Point it at the real settings location.",
     "notes": [
       "[PM, 2026-12-03] Opened from pj-s28-07 and Architect findings.",
       "[Backend, 2026-12-03] df80155. /settings/notifications -> /settings in morning-email, grief-anniversary, intercessor-thanks. Literal href=\"{unsubscribeUrl}\" (never substituted) -> /settings in 10 templates. church-digest linked /church/<uuid>/dashboard (route is by slug) -> now uses slug. New src/emails/email-links.test.ts resolves every template link against app page routes. Note: /settings needs sign-in, so 'Unsubscribe' is not one-click (Legal).",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-12-delete-prayer-fk",
     "sprint": "28",
     "title": "Deleting a prayer anyone prayed for likely fails on foreign keys",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "critical",
     "description": "Migration 0000: notifications.related_prayer_id, related_interaction_id, reports.prayer_id, reports.interaction_id are ON DELETE no action. deletePrayer does a bare delete, deletePrayerAction has no try/catch. Delete dependents in app code (db.batch on neon-http), no schema change. The new privacy text promises permanent delete.",
     "notes": [
       "[PM, 2026-12-03] From Legal review of pj-s28-08.",
       "[Backend, 2026-12-03] 96a2e39 local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-13-account-delete",
     "sprint": "28",
     "title": "Account deletion fails and does not remove the user content it promises to",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "critical",
     "description": "account/delete route only deletes users; prayers.author_id, prayer_interactions.user_id, reports.reporter_id are no action FKs. Dialog promises all prayers, messages, activity are deleted. Implement real deletion of the user and their content across tables, no schema change.",
@@ -7197,27 +7207,29 @@
       "[PM, 2026-12-03] From Legal review of pj-s28-08.",
       "[Backend, 2026-12-03] 5b5ed11 local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
       "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
-      "[Ron, 2026-12-22] Approved owner decisions D1-D5 (what account deletion removes). QA: 0 subscriptions, so D5 does not block."
+      "[Ron, 2026-12-22] Approved owner decisions D1-D5 (what account deletion removes). QA: 0 subscriptions, so D5 does not block.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-22T22:11:27.056Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-14-group-prayer-leak",
     "sprint": "28",
     "title": "Group-only prayers are public and indexable via /p/[id]",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "/p/[id] checks only status expired, not groupId, and puts content in meta description. 404 when groupId is set. Groups are deleted in S29 so existing group prayers must stay hidden.",
     "notes": [
       "[PM, 2026-12-03] From Legal review of pj-s28-08.",
       "[Backend, 2026-12-03] b2a46ee local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7239,34 +7251,36 @@
     "id": "pj-s28-15-removed-content-readable",
     "sprint": "28",
     "title": "Moderation-removed prayers still readable by link, API and testimony page",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "getPrayerById has no status filter (serves /p/[id] and GET /api/v1/prayers/[id]); getTestimonyById filters answeredAt not status. Removed content must 404 publicly. Also: rejectContentAction logs dismiss_report (wrong label); settings toggle labelled Weekly digest actually controls the daily morning email.",
     "notes": [
       "[Backend, 2026-12-03] Found during pj-s28-10.",
       "[Backend, 2026-12-03] 82b336f local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
     "id": "pj-s28-16-reports-backfill-script",
     "sprint": "28",
     "title": "Guarded backfill: historical kept-content reports marked dismissed",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "medium",
     "description": "Before 8428ebf both dismiss and remove wrote reports.status reviewed; the new guard treats all reviewed as removals, locking renew/answer on prayers that were reported but kept. Guarded dry-run script using admin_actions resolve_report/dismiss_report history if that table exists in prod; Ron runs it.",
     "notes": [
       "[Backend, 2026-12-03] Found during pj-s28-10.",
       "[Backend, 2026-12-03] 21cc590 local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[QA, 2026-12-22] Live in 11ba86f. Reviewer approved 2026-12-03; QA complete on the Neon branch."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7288,7 +7302,7 @@
     "id": "pj-s28-17-public-read-leaks",
     "sprint": "28",
     "title": "Last public-read leaks before release",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "(a) getRandomPrayer and searchPrayers lack notRemovedByModeration, so a removed prayer renewed before 8428ebf is still on the wall. (b) GET /api/v1/prayers/[id] returns full row incl authorId and lat/lng on anonymous prayers. (c) /testimony/[id] shows first name on anonymous prayers.",
@@ -7296,10 +7310,11 @@
       "[Backend, 2026-12-03] Found during pj-s28-12..16.",
       "[Backend, 2026-12-03] 22aaf8c local. Wall + homepage + v2 moderation guard; public JSON whitelisted incl praise wall props; anonymous testimonies show no name. 584/584.",
       "[Reviewer, 2026-12-03] R1 testimony API GET leaks anonymous first name, no status/group/moderation filter. R2 morning-email picks group and removed prayers.",
-      "[Backend, 2026-12-03] Rework: de0f255 testimony API via getTestimonyById, collections filtered; e07ffb0 morning email and church digest use public wall rules. 608/608."
+      "[Backend, 2026-12-03] Rework: de0f255 testimony API via getTestimonyById, collections filtered; e07ffb0 morning email and church digest use public wall rules. 608/608.",
+      "[QA, 2026-12-22] Live in 11ba86f. Rework R1-R3 re-reviewed in code; testimony API tested on the Neon branch. Morning-email query checked by reading only."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:30:27.529Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   },
   {
@@ -7359,10 +7374,11 @@
     "priority": "critical",
     "description": "No successful deploy.yml run since 2026-04-19; Vercel deployments complete separately (vercel[bot]), so migrations are skipped. Also scripts/migrate-deploy.mjs records any unrecorded migration as applied WITHOUT running its SQL, so genuinely new migrations would be silently skipped. Failing step unknown: logs need GitHub sign-in.",
     "notes": [
-      "[QA, 2026-12-22] Found while testing on the Neon branch qa-sprint28."
+      "[QA, 2026-12-22] Found while testing on the Neon branch qa-sprint28.",
+      "[QA, 2026-12-22] 11ba86f: deploy.yml failed after 30s (July runs took about 2 min), so possibly a different step; needs the log. CI fails separately on existing lint errors, which skips the integration, e2e and lighthouse jobs. 52 open deploy-failure issues."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-22T21:42:45.491Z",
+    "last_touched": "2026-12-22T22:16:31.584Z",
     "blockers": []
   }
 ]
