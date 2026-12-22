@@ -7390,10 +7390,11 @@
     "priority": "critical",
     "description": "categorizePrayer had no fallback, so any AI failure blocked the post. Now falls back to category other after an error or 8s. Reproduced in prayer.ai-down.test.ts; 610/610. Live cause is suspected, not confirmed: needs the Vercel log line [categorizePrayer] or [submitPrayerAction].",
     "notes": [
-      "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live."
+      "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live.",
+      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-22T22:21:38.825Z",
+    "last_touched": "2026-12-22T22:24:46.412Z",
     "blockers": []
   },
   {
@@ -7405,10 +7406,11 @@
     "priority": "critical",
     "description": "moderateContent fails open, so if the gateway is down, prayers and messages post with no screening and no crisis resources. Confirm the gateway error in Vercel logs, then fix auth/credits.",
     "notes": [
-      "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live."
+      "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live.",
+      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-22T22:21:38.825Z",
+    "last_touched": "2026-12-22T22:24:46.412Z",
     "blockers": []
   }
 ]
