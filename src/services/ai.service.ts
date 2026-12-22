@@ -18,11 +18,20 @@ const moderationSchema = z.object({
   selfHarm: z.boolean().default(false),
 });
 
-export async function categorizePrayer(content: string) {
-  const { output } = await generateText({
-    model: MODEL,
-    output: Output.object({ schema: categorizationSchema }),
-    prompt: `Categorize this prayer request for a Christian prayer website.
+export async function categorizePrayer(content: string): Promise<{
+  category: z.infer<typeof categorizationSchema>['category'];
+  tags: string[];
+  verse: string | null;
+}> {
+  // A category is a nicety; the prayer is not. When the AI gateway fails or
+  // takes over 8s, save the prayer as 'other' instead of failing the post
+  // (pj-s28-21). Logged as an error because it means the gateway is down.
+  try {
+    const { output } = await Promise.race([
+      generateText({
+        model: MODEL,
+        output: Output.object({ schema: categorizationSchema }),
+        prompt: `Categorize this prayer request for a Christian prayer website.
 
 Return:
 - category: the single best category from the enum
@@ -30,9 +39,17 @@ Return:
 - verse: one relevant Bible verse reference (e.g. "Isaiah 41:10" or "Psalm 23:1")
 
 Prayer: "${content}"`,
-  });
-  if (!output) throw new Error('AI categorization returned no output');
-  return output;
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('categorization timeout')), 8000),
+      ),
+    ]);
+    if (!output) throw new Error('AI categorization returned no output');
+    return output;
+  } catch (err) {
+    console.error('[categorizePrayer] failed, saving as uncategorized:', err);
+    return { category: 'other', tags: [], verse: null };
+  }
 }
 
 export async function moderateContent(content: string): Promise<{

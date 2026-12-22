@@ -433,3 +433,4 @@
 [2026-12-22T21:48:29.723Z] Ron → QA: pj-s28-19 migration 0033 applied to prod; session lookup verified live.
 [2026-12-22T22:11:27.056Z] QA → Ron: Sprint 28 passed on the Neon branch; ready to push. Deletion decisions D1-D5 approved.
 [2026-12-22T22:16:31.584Z] QA → Ron: Sprint 28 released (11ba86f), live smoke passed. One manual prayer round-trip left before close.
+[2026-12-22T22:21:38.825Z] Backend → Ron: pj-s28-21 prayer posting survives AI failure; ready to push. pj-s28-22 needs the Vercel log.
