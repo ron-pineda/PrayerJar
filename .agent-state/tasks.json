@@ -7036,15 +7036,17 @@
     "id": "pj-s28-05-qa",
     "sprint": "28",
     "title": "QA: stability gate after upgrades",
-    "status": "approved",
+    "status": "in-progress",
     "assigned_to": "QA",
     "priority": "high",
     "description": "Gates on a clean tree plus live prod smoke after deploy: sign-in (magic link + Google), post prayer, pray for prayer, browse, find-a-church, OG cards, /api/health. Absorbs pj-s26-07 and pj-s27-04.",
     "notes": [
-      "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product."
+      "[PM, 2026-12-03] Sprint 28 kickoff. Ron: get to stable first, then clean up / remove / simplify, battle-test, and only then return to the church product.",
+      "[QA, 2026-12-22] Started. FK audit matches account.service.ts; 0 subscriptions, 0 reports, 0 past-due prayers on the branch. R1-R3 rework reads correct. Deletion paths not yet run.",
+      "[QA, 2026-12-22] Neon branch: deletion.integration.test.ts 8/8, unit 608/608, tsc 0, delete-test-church rehearsed OK; hide-past-due and backfill scripts have nothing to change. Not run: morning-email query, clean Linux build. Remaining: live smoke after deploy."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T06:38:58.492Z",
+    "last_touched": "2026-12-22T22:11:27.056Z",
     "blockers": []
   },
   {
@@ -7194,10 +7196,11 @@
     "notes": [
       "[PM, 2026-12-03] From Legal review of pj-s28-08.",
       "[Backend, 2026-12-03] 5b5ed11 local. 568/568, tsc 0, build green, lint 130. SQL not yet run on real Postgres.",
-      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done."
+      "[Reviewer, 2026-12-03] Approved in docs/sprint28/reviewer-signoff.md. Awaiting QA on Neon branch before done.",
+      "[Ron, 2026-12-22] Approved owner decisions D1-D5 (what account deletion removes). QA: 0 subscriptions, so D5 does not block."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T08:17:56.296Z",
+    "last_touched": "2026-12-22T22:11:27.056Z",
     "blockers": []
   },
   {
@@ -7303,15 +7306,16 @@
     "id": "pj-s28-18-neon-qa-branch",
     "sprint": "28",
     "title": "Neon QA branch so agents test against a prod copy, not prod",
-    "status": "approved",
+    "status": "done",
     "assigned_to": "Ron",
     "priority": "critical",
     "description": "15 new SQL statements and 2 scripts have never run on real Postgres; .env.local points agents at prod. Ron creates a Neon branch of prod (console: Branches > New branch from main), puts its URL in .env.qa. QA then runs integration tests, the deletion paths, and both scripts against the branch before release.",
     "notes": [
-      "[PM, 2026-12-03] Release gate for Sprint 28."
+      "[PM, 2026-12-03] Release gate for Sprint 28.",
+      "[QA, 2026-12-22] Branch qa-sprint28 verified separate from prod; URL in .env.qa.local (gitignored; .env.qa is not)."
     ],
     "created_at": "2026-12-03",
-    "last_touched": "2026-12-03T07:49:09.768Z",
+    "last_touched": "2026-12-22T21:42:45.491Z",
     "blockers": []
   },
   {
@@ -7327,6 +7331,38 @@
     ],
     "created_at": "2026-12-03",
     "last_touched": "2026-12-03T08:30:27.529Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s28-19-signin-missing-columns",
+    "sprint": "28",
+    "title": "Live sign-in broken: migration 0033 never applied",
+    "status": "done",
+    "assigned_to": "Ron",
+    "priority": "critical",
+    "description": "users.acquisition_source and 5 other columns are in the deployed schema but not in the database, so every Auth.js user/session lookup errors. Reproduced on the QA branch; scripts/apply-0033-runner.mjs fixes it there. Ron runs it on prod: cp .env.local .env.production.tmp && node scripts/apply-0033-runner.mjs",
+    "notes": [
+      "[QA, 2026-12-22] Found while testing on the Neon branch qa-sprint28.",
+      "[QA, 2026-12-22] Ron applied 0033 to prod. Live session lookup verified working. Awaiting a real sign-in by Ron.",
+      "[Ron, 2026-12-22] Signed in on the live site; works."
+    ],
+    "created_at": "2026-12-22",
+    "last_touched": "2026-12-22T22:11:27.056Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s28-20-deploy-pipeline",
+    "sprint": "28",
+    "title": "Deploy workflow fails and migrations are never applied",
+    "status": "proposed",
+    "assigned_to": "DevOps",
+    "priority": "critical",
+    "description": "No successful deploy.yml run since 2026-04-19; Vercel deployments complete separately (vercel[bot]), so migrations are skipped. Also scripts/migrate-deploy.mjs records any unrecorded migration as applied WITHOUT running its SQL, so genuinely new migrations would be silently skipped. Failing step unknown: logs need GitHub sign-in.",
+    "notes": [
+      "[QA, 2026-12-22] Found while testing on the Neon branch qa-sprint28."
+    ],
+    "created_at": "2026-12-22",
+    "last_touched": "2026-12-22T21:42:45.491Z",
     "blockers": []
   }
 ]

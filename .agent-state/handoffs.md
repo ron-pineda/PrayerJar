@@ -428,3 +428,7 @@
 [2026-12-03T08:17:56.296Z] Reviewer → PM: Sprint 28 — 11 approved pending QA, -17 and -08 needs-rework (R1-R3). Not ready to push.
 [2026-12-03T08:17:56.296Z] PM → Backend: R1-R3 rework.
 [2026-12-03T08:30:27.529Z] Backend → QA: pj-s28-17, pj-s28-08 rework — de0f255, e07ffb0, f301ee8; 608/608. All Sprint 28 code awaiting QA on Neon branch (pj-s28-18, Ron).
+[2026-12-22T21:42:45.491Z] QA → Ron: pj-s28-19 live sign-in broken, migration 0033 never applied; tested fix ready to run.
+[2026-12-22T21:42:45.491Z] QA → DevOps: pj-s28-20 deploy workflow failing since April; migrations skipped.
+[2026-12-22T21:48:29.723Z] Ron → QA: pj-s28-19 migration 0033 applied to prod; session lookup verified live.
+[2026-12-22T22:11:27.056Z] QA → Ron: Sprint 28 passed on the Neon branch; ready to push. Deletion decisions D1-D5 approved.
