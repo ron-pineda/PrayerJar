@@ -7495,5 +7495,69 @@
     "created_at": "2026-12-23T05:08:34.529Z",
     "last_touched": "2026-12-23T05:08:34.529Z",
     "blockers": []
+  },
+  {
+    "id": "pj-s29-care-messages",
+    "sprint": "29",
+    "title": "Show authors the messages people leave for them, safely",
+    "status": "done",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "V1 plan Step 1. Author-only messages, contact details blocked, unchecked messages held, report a message.",
+    "notes": [
+      "V1 plan Step 1. Author-only messages, contact details blocked, unchecked messages held, report a message.",
+      "Reviewer approved after three rounds. 705 unit, 13 database tests, browser walk on QA copy. Not yet pushed: Ron approves About wording first."
+    ],
+    "created_at": "2026-12-23T18:09:51.657Z",
+    "last_touched": "2026-12-23T18:19:00.531Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-care-praying",
+    "sprint": "29",
+    "title": "Praying: works without a verse, counts once, least prayed-for first",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "V1 plan Step 1. Also newest-first lists, Browse opens the exact prayer, no location request, no AI note.",
+    "notes": [
+      "V1 plan Step 1. Also newest-first lists, Browse opens the exact prayer, no location request, no AI note.",
+      "Reviewer approved after three rounds. 705 unit, 13 database tests, browser walk on QA copy. Not yet pushed: Ron approves About wording first."
+    ],
+    "created_at": "2026-12-23T18:09:51.657Z",
+    "last_touched": "2026-12-23T18:19:00.531Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-crisis-help",
+    "sprint": "29",
+    "title": "Crisis help always reachable and truthful",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "V1 plan Step 1. Permanent link, correct UK number, says whether the prayer was posted, help shown for flagged prayers that are posted.",
+    "notes": [
+      "V1 plan Step 1. Permanent link, correct UK number, says whether the prayer was posted, help shown for flagged prayers that are posted.",
+      "Reviewer approved after three rounds. 705 unit, 13 database tests, browser walk on QA copy. Not yet pushed: Ron approves About wording first."
+    ],
+    "created_at": "2026-12-23T18:09:51.657Z",
+    "last_touched": "2026-12-23T18:19:00.531Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-truth-and-search",
+    "sprint": "29",
+    "title": "Remove untrue claims; keep prayers out of search engines",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "V1 plan Step 1. About story, reply promises, private-prayer claim, paid church claims; noindex; missing toast display; Settings link.",
+    "notes": [
+      "V1 plan Step 1. About story, reply promises, private-prayer claim, paid church claims; noindex; missing toast display; Settings link.",
+      "Reviewer approved after three rounds. 705 unit, 13 database tests, browser walk on QA copy. Not yet pushed: Ron approves About wording first."
+    ],
+    "created_at": "2026-12-23T18:09:51.657Z",
+    "last_touched": "2026-12-23T18:19:00.531Z",
+    "blockers": []
   }
 ]

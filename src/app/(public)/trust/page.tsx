@@ -34,20 +34,19 @@ export default function TrustPage() {
           <h2 className="text-base font-semibold text-foreground mb-3">How moderation works</h2>
           <div className="space-y-4 text-sm text-muted-foreground">
             <p>
-              Every prayer request is reviewed by AI before it goes live. This is not about
+              An automatic AI check looks at prayer requests as they are posted. It can miss things, and
+              prayers still go through when it is unavailable. This is not about
               filtering out uncomfortable topics — grief, addiction, fear, and crisis belong here.
               Moderation exists to catch content that could cause harm to others, and to make sure
               no one falls through a crack alone.
             </p>
             <p>
-              If your submission includes language that suggests self-harm or crisis, you will
-              immediately see links to crisis resources — the 988 Suicide and Crisis Lifeline,
-              the Crisis Text Line, and others. Your request is still processed with care. You
-              are not turned away.
+              Help is always one tap away beside the form: the 988 Suicide and Crisis Lifeline, the
+              Crisis Text Line, and others. If the check thinks you may be in danger, you will see
+              that help right away, and we will tell you plainly whether your prayer was posted.
             </p>
             <p>
-              Content that is abusive, off-topic, or intended to harm is removed before it ever
-              reaches anyone else. No human moderator has to read it first.
+              If something abusive gets through, please use Report on that prayer.
             </p>
           </div>
         </section>

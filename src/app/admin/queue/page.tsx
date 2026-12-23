@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth';
 import { getPendingReports } from '@/services/moderation.service';
 import { getPrayerById } from '@/services/prayer.service';
+import { getReportedMessage } from '@/services/interaction.service';
 import { redirect } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -19,6 +20,7 @@ export default async function AdminQueuePage() {
     reports.map(async (report) => ({
       report,
       prayer: report.prayerId ? await getPrayerById(report.prayerId) : null,
+      message: report.interactionId ? await getReportedMessage(report.interactionId) : null,
     }))
   );
 
@@ -31,7 +33,7 @@ export default async function AdminQueuePage() {
         <p className="text-muted-foreground text-center py-12">Queue is clear!</p>
       ) : (
         <div className="space-y-4">
-          {reportsWithContent.map(({ report, prayer }) => (
+          {reportsWithContent.map(({ report, prayer, message }) => (
             <Card key={report.id}>
               <CardHeader>
                 <p className="text-sm font-medium">Reason: {report.reason}</p>
@@ -39,6 +41,9 @@ export default async function AdminQueuePage() {
               <CardContent className="space-y-3">
                 {prayer && (
                   <p className="text-sm bg-muted p-3 rounded">{prayer.content}</p>
+                )}
+                {message && (
+                  <p className="text-sm bg-muted p-3 rounded">Message: {message}</p>
                 )}
                 <div className="flex gap-2">
                   <form action={approveReportAction}>

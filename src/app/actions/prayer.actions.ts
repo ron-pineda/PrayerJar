@@ -26,7 +26,7 @@ function chosenCategory(value: FormDataEntryValue | null): CategoryValue | undef
 }
 
 export type SubmitPrayerResult =
-  | { success: true; prayerId: string }
+  | { success: true; prayerId: string; showHelp: boolean }
   | { success: false; error: string; selfHarm?: boolean; rateLimited?: boolean; retryAfterMs?: number };
 
 export async function submitPrayerAction(
@@ -71,11 +71,11 @@ export async function submitPrayerAction(
     if (session?.user?.id) {
       refreshActivityLevel(session.user.id).catch(() => {});
     }
-    return { success: true, prayerId: prayer.id };
+    return { success: true, prayerId: prayer.id, showHelp: prayer.selfHarm };
   } catch (err) {
     if (err instanceof ModerationError) {
       if (err.selfHarm) return { success: false, error: 'selfHarm', selfHarm: true };
-      return { success: false, error: 'Your request is being reviewed before it goes live.' };
+      return { success: false, error: "This wasn't posted because our automatic check flagged it. Please try different words." };
     }
     console.error('[submitPrayerAction]', err);
     return { success: false, error: 'Something went wrong. Please try again.' };

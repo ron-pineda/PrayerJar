@@ -52,6 +52,9 @@ export function UserMenu({ userName, signOutSlot, myChurch }: UserMenuProps) {
         <DropdownMenuItem render={<Link href="/saved-churches" />}>
           Saved Churches
         </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/settings" />}>
+          Settings
+        </DropdownMenuItem>
         {myChurch && (
           <>
             <DropdownMenuSeparator />

@@ -1,10 +1,12 @@
 import { db } from '@/db';
-import { prayerInteractions, prayers } from '@/db/schema';
-import { eq, sql, desc } from 'drizzle-orm';
+import { prayerInteractions, prayers, reports, users } from '@/db/schema';
+import { and, eq, gt, inArray, isNotNull, isNull, notExists, sql, desc } from 'drizzle-orm';
 import { moderateContent } from './ai.service';
 import { logModerationRejection } from './moderation-log.service';
 import { notifyPrayerAuthor, notifyMessageReceived } from './notification.service';
 import { evaluateBadgesForUser, updateStreak } from './badge.service';
+import { containsContactDetails } from '@/lib/contact-details';
+import { firstName } from '@/lib/first-name';
 
 export type PrayForInput = {
   prayerId: string;
@@ -16,27 +18,82 @@ export type PrayForInput = {
   country?: string | null;
 };
 
+/** Why a message was not delivered. */
+export type MessageRefusal = 'moderation' | 'contact-details' | 'unavailable' | 'not-found';
+
 export class ModerationError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: MessageRefusal,
+    /** The writer may be in crisis: show them help even though this was refused. */
+    public readonly selfHarm = false,
+  ) {
     super(message);
     this.name = 'ModerationError';
   }
 }
 
-export async function prayForRequest(input: PrayForInput) {
-  if (input.message) {
-    const moderation = await moderateContent(input.message);
-    if (!moderation.safe) {
-      logModerationRejection({
-        userId: input.userId ?? null,
-        contentType: 'interaction_message',
-        contentSnippet: input.message,
-        category: moderation.selfHarm ? 'selfHarm' : 'other',
-        sourceRoute: 'services/interaction.prayForRequest',
-      }).catch(() => {});
-      throw new ModerationError('moderation');
-    }
+/**
+ * Every message passes here before it is saved. Unlike a prayer, a message
+ * that could not be checked is not delivered: it goes straight to someone
+ * who is hurting.
+ */
+async function checkMessage(message: string, userId: string | null) {
+  if (containsContactDetails(message)) throw new ModerationError('contact-details');
+
+  const moderation = await moderateContent(message);
+  if (moderation.unavailable) throw new ModerationError('unavailable');
+  if (!moderation.safe) {
+    logModerationRejection({
+      userId,
+      contentType: 'interaction_message',
+      contentSnippet: message,
+      category: moderation.selfHarm ? 'selfHarm' : 'other',
+      sourceRoute: 'services/interaction.checkMessage',
+    }).catch(() => {});
+    throw new ModerationError('moderation', moderation.selfHarm);
   }
+  return { selfHarm: moderation.selfHarm };
+}
+
+/**
+ * Attach the written prayer to an interaction already counted by
+ * prayForRequest. Works once, within an hour, and only for whoever prayed. A
+ * signed-out visitor proves that by holding the interaction id, which only
+ * they were given. Prayers posted signed out take no message, because there
+ * is no one who could read it.
+ */
+export async function addMessage(input: {
+  interactionId: string;
+  userId: string | null;
+  message: string;
+  isAnonymous: boolean;
+}) {
+  const checked = await checkMessage(input.message, input.userId);
+
+  const [updated] = await db
+    .update(prayerInteractions)
+    .set({ message: input.message, isAnonymous: input.isAnonymous })
+    .where(
+      and(
+        eq(prayerInteractions.id, input.interactionId),
+        input.userId ? eq(prayerInteractions.userId, input.userId) : isNull(prayerInteractions.userId),
+        isNull(prayerInteractions.message),
+        inArray(
+          prayerInteractions.prayerId,
+          db.select({ id: prayers.id }).from(prayers).where(isNotNull(prayers.authorId)),
+        ),
+        gt(prayerInteractions.createdAt, sql`now() - interval '1 hour'`),
+      ),
+    )
+    .returning({ id: prayerInteractions.id });
+  if (!updated) throw new ModerationError('not-found');
+
+  notifyMessageReceived(updated.id).catch(() => {});
+  return checked;
+}
+
+export async function prayForRequest(input: PrayForInput) {
+  if (input.message) await checkMessage(input.message, input.userId);
 
   const [interaction] = await db
     .insert(prayerInteractions)
@@ -72,12 +129,63 @@ export async function prayForRequest(input: PrayForInput) {
   return interaction;
 }
 
-export async function getInteractionsForPrayer(prayerId: string) {
-  return db
-    .select()
+export type AuthorMessage = {
+  id: string;
+  prayerId: string;
+  message: string;
+  /** First name, or null when they asked not to be named or were signed out. */
+  from: string | null;
+  createdAt: Date;
+};
+
+/**
+ * Messages people left for this author. Scoped to the author in the query, so
+ * no caller can show them to anyone else. Leaves out messages the author
+ * reported, and older ones saved before contact details were blocked.
+ */
+export async function getMessagesForAuthor(authorId: string, prayerId?: string): Promise<AuthorMessage[]> {
+  const rows = await db
+    .select({
+      id: prayerInteractions.id,
+      prayerId: prayerInteractions.prayerId,
+      message: prayerInteractions.message,
+      isAnonymous: prayerInteractions.isAnonymous,
+      name: users.name,
+      createdAt: prayerInteractions.createdAt,
+    })
     .from(prayerInteractions)
-    .where(eq(prayerInteractions.prayerId, prayerId))
-    .orderBy(prayerInteractions.createdAt);
+    .innerJoin(prayers, eq(prayers.id, prayerInteractions.prayerId))
+    .leftJoin(users, eq(users.id, prayerInteractions.userId))
+    .where(
+      and(
+        eq(prayers.authorId, authorId),
+        prayerId ? eq(prayers.id, prayerId) : undefined,
+        isNotNull(prayerInteractions.message),
+        notExists(
+          db
+            .select({ id: reports.id })
+            .from(reports)
+            .where(and(eq(reports.interactionId, prayerInteractions.id), eq(reports.reporterId, authorId))),
+        ),
+      ),
+    )
+    .orderBy(desc(prayerInteractions.createdAt));
+
+  return rows.flatMap(({ message, isAnonymous, name, ...row }) =>
+    message && !containsContactDetails(message)
+      ? [{ ...row, message, from: isAnonymous ? null : firstName(name) }]
+      : [],
+  );
+}
+
+/** For the admin report queue only. */
+export async function getReportedMessage(interactionId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ message: prayerInteractions.message })
+    .from(prayerInteractions)
+    .where(eq(prayerInteractions.id, interactionId))
+    .limit(1);
+  return row?.message ?? null;
 }
 
 export async function getInteractionsByUser(userId: string) {

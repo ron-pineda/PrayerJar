@@ -13,16 +13,22 @@ import { getPublishedCollections, getCategoryCounts } from "@/services/collectio
 import { auth } from "@/lib/auth";
 import { ScrollReveal } from "@/components/scroll-reveal";
 
-export const metadata: Metadata = { title: "Browse Prayers | The Prayer Jar" };
+export const metadata: Metadata = {
+  title: "Browse Prayers | The Prayer Jar",
+  robots: { index: false, follow: false }, // the page shows what people wrote
+};
 
 export const dynamic = 'force-dynamic';
+
+const PAGE_SIZE = 20;
 
 export default async function BrowsePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string; urgent?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; urgent?: string; show?: string }>;
 }) {
-  const { q, category, urgent } = await searchParams;
+  const { q, category, urgent, show } = await searchParams;
+  const shown = Math.min(Math.max(Number.parseInt(show ?? "", 10) || PAGE_SIZE, PAGE_SIZE), 500);
   const validCategories = PRAYER_CATEGORIES.map((c) => c.value) as string[];
   const activeCategory =
     category && validCategories.includes(category)
@@ -31,17 +37,26 @@ export default async function BrowsePage({
   const urgentOnly = urgent === "1";
   const session = await auth();
 
-  const [results, collections, categoryCounts] = await Promise.all([
+  const [found, collections, categoryCounts] = await Promise.all([
     searchPrayers({
       query: q,
       category: activeCategory,
       urgentOnly,
-      limit: 20,
+      limit: shown + 1, // one extra tells us whether to offer more
       excludeUserId: session?.user?.id,
     }),
     getPublishedCollections(),
     getCategoryCounts(),
   ]);
+
+  const results = found.slice(0, shown);
+  const hasMore = found.length > shown;
+  const moreParams = new URLSearchParams({
+    ...(q && { q }),
+    ...(category && { category }),
+    ...(urgentOnly && { urgent: "1" }),
+    show: String(shown + PAGE_SIZE),
+  });
 
   // Build count map for category grid display
   const countMap = new Map(categoryCounts.map((c) => [c.category, c.count]));
@@ -134,8 +149,8 @@ export default async function BrowsePage({
             <div className="flex items-center gap-3 mb-4">
               <p className="text-sm text-muted-foreground">
                 {q
-                  ? `${results.length === 20 ? "20+" : results.length} results for "${q.slice(0, 60)}"`
-                  : `${results.length} ${results.length === 1 ? "prayer" : "prayers"} in ${category}`}
+                  ? `${results.length}${hasMore ? "+" : ""} results for "${q.slice(0, 60)}"`
+                  : `${results.length}${hasMore ? "+" : ""} ${results.length === 1 ? "prayer" : "prayers"} in ${category}`}
               </p>
               <Button variant="outline" size="sm" render={<Link href="/browse" />}>
                 Clear filters
@@ -170,7 +185,7 @@ export default async function BrowsePage({
                   <p className="text-muted-foreground mb-4">
                     No prayers have been posted yet. Write the first one, and this wall fills as the community prays.
                   </p>
-                  <Button render={<Link href="/pray" />}>Share a prayer</Button>
+                  <Button render={<Link href="/" />}>Share a prayer</Button>
                 </>
               )}
               {(q || category) && (
@@ -205,14 +220,21 @@ export default async function BrowsePage({
                     <Button
                       size="sm"
                       variant="outline"
-                      render={<Link href={`/pray/${prayer.category}`} />}
+                      render={<Link href={`/p/${prayer.id}`} />}
                     >
-                      Pray for a request like this
+                      Pray for this
                       <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                     </Button>
                   </div>
                 </div>
               ))}
+              {hasMore && (
+                <div className="pt-4 text-center">
+                  <Button variant="outline" render={<Link href={`/browse?${moreParams}`} scroll={false} />}>
+                    Show more
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -79,7 +79,7 @@ export default function ContactPage() {
         </p>
         <p className="mt-4 text-sm text-muted-foreground flex items-center justify-center gap-1.5">
           <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span>A real person reads these. We reply within one business day.</span>
+          <span>A real person reads every message.</span>
         </p>
       </div>
 

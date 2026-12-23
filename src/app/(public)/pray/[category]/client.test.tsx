@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock('@/components/guided-prayer', () => ({ GuidedPrayer: () => <p>guided</p> }));
+vi.mock('@/components/guided-prayer', () => ({ GuidedPrayer: ({ onPrayForAnother }: { onPrayForAnother: () => void }) => <button onClick={onPrayForAnother}>guided</button> }));
 vi.mock('@/components/prayer-dialog', () => ({ PrayerDialog: () => <button>Add a Prayer Request</button> }));
 
 import PrayByCategoryClient from './client';
@@ -49,5 +49,14 @@ describe('/pray/[category] when there is no prayer to show (pj-s28-24)', () => {
     render(<PrayByCategoryClient category="any" label="Any" />);
     fireEvent.click(await screen.findByText('Try again'));
     expect(await screen.findByText('guided')).toBeTruthy();
+  });
+
+  it('asks for someone new each time', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply({ prayer: { id: 'p1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PrayByCategoryClient category="any" label="Any" />);
+    fireEvent.click(await screen.findByText('guided'));
+    await screen.findByText('guided');
+    expect(fetchMock.mock.calls[1][0]).toContain('exclude=p1');
   });
 });

@@ -16,6 +16,7 @@ import { WebAnalytics } from '@/components/web-analytics';
 import { FeedbackWidget } from '@/components/feedback-widget';
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { PrayerJarMark } from '@/components/prayer-jar-mark';
+import { Toaster } from 'sonner';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -134,6 +135,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </footer>
         </ThemeProvider>
         </SessionProvider>
+        {/* Without this, every toast() on the site is silent. */}
+        <Toaster position="top-center" theme="system" />
         <FeedbackWidget />
         <WebAnalytics />
       </body>

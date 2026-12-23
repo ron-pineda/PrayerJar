@@ -1,18 +1,22 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
-export function CrisisResources({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Why help is showing: they asked, or the automatic check was concerned. */
+export type CrisisContext = 'asked' | 'posted' | 'not-posted' | 'message-not-sent';
+
+export function CrisisResources({ context, onClose }: { context: CrisisContext | null; onClose: () => void }) {
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
+    <Dialog open={context !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>You are not alone</DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          We see you. There are people who care and are ready to help right now.
+          If you might hurt yourself or you are in danger, please call 911 or your local emergency
+          number now. Trained people are also ready to talk with you, day or night.
         </p>
 
-        <div className="max-h-96 overflow-y-auto mt-4 space-y-5">
+        <div className="max-h-[35dvh] overflow-y-auto mt-4 space-y-5">
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground mb-2">
               Immediate Crisis Support
@@ -34,7 +38,7 @@ export function CrisisResources({ open, onClose }: { open: boolean; onClose: () 
                 <strong>Crisis Text Line</strong>
                 <br />
                 <span className="text-sm text-muted-foreground">
-                  Text <strong>HOME</strong> to <strong>741741</strong> (US &amp; UK)
+                  Text <strong>HOME</strong> to <strong>741741</strong> (US). In the UK, text <strong>SHOUT</strong> to <strong>85258</strong>
                 </span>
                 <br />
                 <a
@@ -47,17 +51,17 @@ export function CrisisResources({ open, onClose }: { open: boolean; onClose: () 
                 </a>
               </li>
               <li>
-                <strong>International Association for Suicide Prevention</strong>
+                <strong>Find A Helpline</strong>
                 <br />
-                <span className="text-sm text-muted-foreground">Find local crisis centers worldwide</span>
+                <span className="text-sm text-muted-foreground">Free, confidential support in your own country</span>
                 <br />
                 <a
-                  href="https://www.iasp.info/resources/Crisis_Centres/"
+                  href="https://findahelpline.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm underline"
                 >
-                  iasp.info — Crisis Centres
+                  findahelpline.com
                 </a>
               </li>
             </ul>
@@ -121,9 +125,28 @@ export function CrisisResources({ open, onClose }: { open: boolean; onClose: () 
           </div>
         </div>
 
-        <p className="text-sm text-muted-foreground mt-4">
-          Your prayer request has been received. Our community is praying for you — and we mean that.
-        </p>
+        <div className="mt-4 space-y-3 text-sm">
+          {context === 'posted' && (
+            <p>Your prayer is in the jar. Some of your words made us concerned for you, so we wanted you to see this first.</p>
+          )}
+          {context === 'not-posted' && (
+            <p>
+              Your prayer was not posted. An automatic check thought you might be in danger, and we want
+              you to reach someone who can help right now. Your words are still here when you close this.
+            </p>
+          )}
+          {context === 'message-not-sent' && (
+            <p>
+              Your message was not sent. An automatic check thought you might be in danger yourself, and
+              we want you to reach someone who can help right now.
+            </p>
+          )}
+          <blockquote className="border-l-2 border-amber-500 pl-3 leading-relaxed">
+            Hear my cry, God. Listen to my prayer. From the end of the earth, I will call to you, when my
+            heart is overwhelmed. Lead me to the rock that is higher than I.
+            <footer className="mt-1 text-muted-foreground">Psalm 61:1-2, a prayer you can pray now</footer>
+          </blockquote>
+        </div>
         <Button onClick={onClose} className="mt-2 w-full">Close</Button>
       </DialogContent>
     </Dialog>

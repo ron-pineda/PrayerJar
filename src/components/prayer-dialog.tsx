@@ -10,6 +10,10 @@ import { SlipDropAnimation } from '@/components/prayer-jar';
 export function PrayerDialog() {
   const [open, setOpen] = useState(false);
   const [showDrop, setShowDrop] = useState(false);
+  // While a prayer is being checked the dialog stays open. Closing it would
+  // unmount the form, and the person would never see crisis help or learn that
+  // their prayer was not posted.
+  const [sending, setSending] = useState(false);
   const router = useRouter();
 
   function handleSuccess(_id: string) {
@@ -25,7 +29,7 @@ export function PrayerDialog() {
   return (
     <>
       {showDrop && <SlipDropAnimation onComplete={handleDropComplete} />}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => { if (next || !sending) setOpen(next); }}>
         <DialogTrigger render={<Button size="lg" />}>
           Add a Prayer Request
         </DialogTrigger>
@@ -33,7 +37,7 @@ export function PrayerDialog() {
           <DialogHeader>
             <DialogTitle>Share your prayer request</DialogTitle>
           </DialogHeader>
-          <PrayerForm onSuccess={handleSuccess} />
+          <PrayerForm onSuccess={handleSuccess} onPendingChange={setSending} />
         </DialogContent>
       </Dialog>
     </>

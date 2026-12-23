@@ -56,6 +56,8 @@ export async function moderateContent(content: string): Promise<{
   safe: boolean;
   reason?: string;
   selfHarm: boolean;
+  /** Set when nothing was checked. `safe` is then only a default. */
+  unavailable?: true;
 }> {
   // Fail open after 8s: we'd rather let a borderline message through than
   // hang the user's UI when the AI gateway is slow or unreachable. Reports
@@ -79,39 +81,12 @@ Content: "${content}"`,
     ]);
     if (!output) {
       console.warn('[moderateContent] AI returned no output, failing open');
-      return { safe: true, selfHarm: false };
+      return { safe: true, selfHarm: false, unavailable: true };
     }
     return output;
   } catch (err) {
     console.warn('[moderateContent] failed, failing open:', err);
-    return { safe: true, selfHarm: false };
-  }
-}
-
-export async function generateEncouragement(
-  prayerContent: string,
-  verse: string
-): Promise<{ encouragement: string }> {
-  try {
-    const truncatedContent = prayerContent.slice(0, 200);
-    const { text } = await generateText({
-      model: MODEL,
-      system:
-        'You are a compassionate Christian encourager. Your role is to affirm and warm the hearts of people who have just prayed for others. Speak directly to the intercessor — the person who just prayed. Be genuine, personal, and grounded in scripture. Write in plain prose with no markdown, no quotation marks, and no greeting salutation.',
-      prompt: `Someone just finished praying for this request: "${truncatedContent}"
-
-The Bible verse connected to this prayer is: ${verse}
-
-Write a warm, personal 2-3 sentence encouragement for the person who just prayed. Acknowledge what they did, connect it to the verse, and leave them feeling affirmed. Plain text only — no markdown, no quotes.`,
-      temperature: 0.7,
-      maxOutputTokens: 150,
-    });
-    return { encouragement: text.trim() };
-  } catch {
-    return {
-      encouragement:
-        'Your prayer matters. Thank you for interceding for others.',
-    };
+    return { safe: true, selfHarm: false, unavailable: true };
   }
 }
 

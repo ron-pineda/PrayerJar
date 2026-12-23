@@ -53,6 +53,11 @@ describe('moderateContent', () => {
     expect(result.safe).toBe(false);
     expect(result.reason).toBe('spam');
   });
+
+  it('says it could not check when the AI is down', async () => {
+    vi.mocked(generateText).mockRejectedValue(new Error('gateway down'));
+    expect(await moderateContent('Please pray')).toEqual({ safe: true, selfHarm: false, unavailable: true });
+  });
 });
 
 describe('moderateImage', () => {

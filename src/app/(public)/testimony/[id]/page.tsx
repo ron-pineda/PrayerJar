@@ -8,7 +8,7 @@ import { BookOpen, ArrowLeft, Share2, Sparkles } from 'lucide-react';
 import { CopyButton } from '@/components/group/copy-button';
 import { getTestimonyById } from '@/services/prayer.service';
 
-export const metadata: Metadata = { title: 'Testimony | The Prayer Jar' };
+export const metadata: Metadata = { title: 'Testimony | The Prayer Jar', robots: { index: false, follow: false } };
 
 export default async function TestimonyPage({
   params,

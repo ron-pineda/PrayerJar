@@ -1,5 +1,6 @@
 import { auth } from '@/lib/auth';
 import { getPrayersByAuthor } from '@/services/prayer.service';
+import { getMessagesForAuthor } from '@/services/interaction.service';
 import { PrayerCard } from '@/components/prayer-card';
 import { redirect } from 'next/navigation';
 import { PrayerDialog } from '@/components/prayer-dialog';
@@ -17,11 +18,13 @@ export default async function MyPrayersPage() {
     redirect('/sign-in');
   }
 
-  const [prayers, userRecord] = await Promise.all([
+  const [prayers, messages, userRecord] = await Promise.all([
     getPrayersByAuthor(session.user.id),
+    getMessagesForAuthor(session.user.id),
     db.select({ activityLevel: users.activityLevel }).from(users).where(eq(users.id, session.user.id)).then((r) => r[0]),
   ]);
 
+  const messagesFor = (prayerId: string) => messages.filter((m) => m.prayerId === prayerId);
   const active = prayers.filter((p) => p.status === 'active');
   const answered = prayers.filter((p) => p.status === 'answered');
   const expired = prayers.filter((p) => p.status === 'expired');
@@ -61,7 +64,7 @@ export default async function MyPrayersPage() {
               </h2>
               <div className="grid gap-4">
                 {active.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer />
+                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer messages={messagesFor(prayer.id)} />
                 ))}
               </div>
             </section>
@@ -74,7 +77,7 @@ export default async function MyPrayersPage() {
               </h2>
               <div className="grid gap-4">
                 {answered.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} isOwnPrayer />
+                  <PrayerCard key={prayer.id} prayer={prayer} isOwnPrayer messages={messagesFor(prayer.id)} />
                 ))}
               </div>
             </section>
@@ -87,7 +90,7 @@ export default async function MyPrayersPage() {
               </h2>
               <div className="grid gap-4">
                 {expired.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer />
+                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer messages={messagesFor(prayer.id)} />
                 ))}
               </div>
             </section>

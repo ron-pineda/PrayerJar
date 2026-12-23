@@ -9,12 +9,15 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { PRAYER_CATEGORIES } from '@/lib/utils';
 import { ShareButtons } from '@/components/share-buttons';
+import { ReportPrayer } from '@/components/report-prayer';
 import { PrayForButton } from '@/components/pray-for-button';
 import { CheckInPulse } from '@/components/check-in-pulse';
 import { AdoptPrayerButton } from '@/components/adopt-prayer-button';
 import { PrayerChain } from '@/components/prayer-chain';
 import { getAdoptionCount, isAdopted } from '@/services/adoption.service';
 import { getChainByPrayer } from '@/services/chain.service';
+import { getMessagesForAuthor } from '@/services/interaction.service';
+import { PrayerMessages } from '@/components/prayer-messages';
 import { auth } from '@/lib/auth';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -30,6 +33,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     : `/api/og/card/prayer?text=${encodeURIComponent(truncatedContent)}&category=${encodeURIComponent(categoryLabel ?? '')}&count=${prayer.prayerCount}`;
 
   return {
+    robots: { index: false, follow: false },
     title: 'A Prayer Request | Prayer Jar',
     description: prayer.content.slice(0, 155),
     openGraph: {
@@ -53,10 +57,11 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
 
   const userId = session?.user?.id;
   const isOwner = !!userId && userId === prayer.authorId;
-  const [adoptionCount, userAdopted, chain] = await Promise.all([
+  const [adoptionCount, userAdopted, chain, messages] = await Promise.all([
     getAdoptionCount(prayer.id),
     userId ? isAdopted(userId, prayer.id) : Promise.resolve(false),
     getChainByPrayer(prayer.id),
+    isOwner ? getMessagesForAuthor(userId, prayer.id) : Promise.resolve([]),
   ]);
 
   const categoryLabel = PRAYER_CATEGORIES.find((c) => c.value === prayer.category)?.label;
@@ -75,6 +80,13 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
         {backLabel}
       </Link>
 
+      {isOwner ? (
+        <h1 className="text-center text-3xl font-bold leading-tight tracking-tight">
+          {prayer.prayerCount === 0
+            ? 'Your prayer is in the jar'
+            : `${prayer.prayerCount} ${prayer.prayerCount === 1 ? 'person has' : 'people have'} prayed for you`}
+        </h1>
+      ) : (
       <div className="text-center space-y-2">
         <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
           Someone shared a prayer with you
@@ -86,6 +98,7 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
           This person asked Prayer Jar to carry their need before God. You can join them right now.
         </p>
       </div>
+      )}
 
       <Card className="border-2">
         <CardContent className="pt-6 space-y-4">
@@ -113,15 +126,23 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
               {prayer.suggestedVerse}
             </p>
           )}
+
+          {!isOwner && (
+            <div className="flex justify-end">
+              <ReportPrayer prayerId={prayer.id} />
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {isOwner && <PrayerMessages messages={messages} />}
 
       {isOwner ? (
         <Card className="border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20 dark:border-amber-700/40">
           <CardContent className="pt-6 pb-6 space-y-3 text-center">
             <p className="font-semibold text-foreground">This is your prayer</p>
             <p className="text-sm text-muted-foreground">
-              You submitted this request. Share the link above so others can pray for you.
+              Share the link below so others can pray for you.
             </p>
             <Button size="sm" variant="outline" render={<Link href="/my-prayers" />}>
               Manage in My Prayers

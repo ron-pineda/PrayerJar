@@ -1,4 +1,5 @@
 import { Resend } from 'resend';
+import { firstName } from '@/lib/first-name';
 import { render } from '@react-email/components';
 import PrayerNotificationEmail from '@/emails/prayer-notification';
 import EncouragementEmail from '@/emails/encouragement-message';
@@ -66,7 +67,7 @@ export async function sendEncouragementEmail(email: string, interactionId: strin
   let senderName = 'Someone';
   if (!interaction.isAnonymous && interaction.userId) {
     const [sender] = await db.select().from(users).where(eq(users.id, interaction.userId)).limit(1);
-    if (sender?.name) senderName = sender.name;
+    senderName = firstName(sender?.name) ?? 'Someone';
   }
 
   const html = await render(EncouragementEmail({

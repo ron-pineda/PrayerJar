@@ -386,7 +386,7 @@ export default function ChurchAdminGuidePage() {
             <p className="text-sm text-muted-foreground">
               Email{' '}
               <a href="mailto:hello@prayerjar.org" className="text-primary underline underline-offset-4 font-medium">hello@prayerjar.org</a>
-              {' '}and we&rsquo;ll respond within one business day.
+              {' '}with your question. A real person reads every message.
             </p>
           </div>
         </div>

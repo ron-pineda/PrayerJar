@@ -101,7 +101,6 @@ export default async function PressPage() {
                 press@prayerjar.org
               </a>
             </p>
-            <p>For urgent media inquiries, we respond within 24 hours.</p>
           </div>
         </section>
 

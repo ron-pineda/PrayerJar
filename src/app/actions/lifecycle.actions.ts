@@ -108,7 +108,11 @@ export async function updatePrayerAction(formData: FormData): Promise<LifecycleR
       category: 'selfHarm',
       sourceRoute: 'actions/lifecycle.updatePrayer',
     }).catch(() => {});
-    return { success: false, error: 'selfHarm' };
+    return {
+      success: false,
+      error:
+        "Your change wasn't saved. If you are in crisis, please reach someone now: call or text 988 in the US, or visit findahelpline.com.",
+    };
   }
   if (!moderation.safe) {
     logModerationRejection({

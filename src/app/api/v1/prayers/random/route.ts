@@ -4,21 +4,30 @@ import { auth } from '@/lib/auth';
 import type { CategoryValue } from '@/db/schema';
 import { toPublicPrayer } from '@/lib/public-prayer';
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const category = (searchParams.get('category') ?? 'any') as CategoryValue | 'any';
   const urgentOnly = searchParams.get('urgent') === '1';
+  // Prayers this visitor prayed for since opening the page.
+  const exclude = (searchParams.get('exclude') ?? '').split(',').filter((id) => UUID.test(id)).slice(-100);
   const session = await auth();
   const userId = session?.user?.id;
 
   try {
-    const prayer = await getRandomPrayer(category, urgentOnly, userId);
+    const prayer = await getRandomPrayer(category, urgentOnly, userId, exclude);
     if (!prayer) {
-      const allPrayed = !!userId && (await hasPrayedForOthers(category, urgentOnly, userId));
+      const allPrayed =
+        exclude.length > 0 || (!!userId && (await hasPrayedForOthers(category, urgentOnly, userId)));
       return Response.json({ prayer: null, reason: allPrayed ? 'all-prayed' : 'empty' }, { status: 200 });
     }
     // Public shape only: no authorId or coordinates (pj-s28-17).
-    return Response.json({ prayer: toPublicPrayer(prayer) }, { status: 200 });
+    // A prayer posted signed out has no one to deliver a message to.
+    return Response.json(
+      { prayer: toPublicPrayer(prayer), canReceiveMessages: prayer.authorId !== null },
+      { status: 200 },
+    );
   } catch (err) {
     console.error('[prayers/random]', err);
     return Response.json({ error: 'Internal server error' }, { status: 500 });

@@ -14,6 +14,7 @@ import { eq, count } from 'drizzle-orm';
 // actually search. "Lights Released" is the in-product name for the wall and is
 // kept as the on-page H1 — it is not a phrase anyone types into Google.
 export const metadata = {
+  robots: { index: false, follow: false }, // the page shows what people wrote
   title: 'Answered Prayers | The Prayer Jar',
   description:
     'The wall where answered prayers are marked and remembered. Read what people say God has done, and add your own when a prayer is answered.',

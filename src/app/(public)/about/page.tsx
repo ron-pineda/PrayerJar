@@ -16,7 +16,7 @@ export default function AboutPage() {
         </div>
         <h1 className="text-3xl font-bold tracking-tight mb-4">About The Prayer Jar</h1>
         <p className="text-muted-foreground leading-relaxed">
-          How a 2am moment became a place for everyone carrying something heavy.
+          A place to ask for prayer, and to pray for someone else.
         </p>
       </div>
 
@@ -27,17 +27,8 @@ export default function AboutPage() {
             <h2 className="text-base font-semibold text-foreground mb-3">Why it was built</h2>
             <div className="space-y-4 text-sm text-muted-foreground">
               <p>
-                It started at 2am on a Tuesday. Someone was sitting alone in their car outside a
-                hospital, their mother on the other side of glass they couldn&apos;t pass through.
-                They wanted prayer — not in the morning, not at a service, not over text to a friend
-                they didn&apos;t want to wake. Right then. In that parking lot. In the dark.
-              </p>
-              <p>
-                There was nowhere to go. So they sat there alone.
-              </p>
-              <p>
-                The Prayer Jar exists because that moment shouldn&apos;t have been so lonely. Prayer
-                doesn&apos;t wait for business hours, and neither should a place to ask for it.
+                PrayerJar is a passion project. I&apos;m a follower of Jesus Christ, and I built it so
+                anyone can ask for prayer and be prayed for.
               </p>
             </div>
           </section>
@@ -49,14 +40,13 @@ export default function AboutPage() {
             <div className="space-y-4 text-sm text-muted-foreground">
               <p>
                 The Prayer Jar is a place to submit a prayer request and have real people pray over
-                it — day or night, anywhere in the world. You can share your name or stay completely
-                anonymous. No account required to ask for prayer.
+                it, day or night. Your name is not shown beside your request, and you don&apos;t need an
+                account to ask.
               </p>
               <p>
-                Every submission is reviewed before it goes live. Automated moderation catches
-                harmful content before any human has to read it, and connects anyone in crisis with
-                the right resources. What makes it to the feed is real — someone&apos;s real grief,
-                real fear, real hope.
+                An automatic check looks for harmful content, and it can miss things. If you see
+                something wrong, please report it. If you are in crisis, help is always one tap away
+                beside the form.
               </p>
               <p>
                 When a prayer is answered, it becomes a light released — a small testimony shared
@@ -108,9 +98,7 @@ export default function AboutPage() {
               </p>
               <p>
                 Prayer is free — always. No ads, no data brokers, no paywall on asking for prayer or
-                praying for others. Churches can subscribe for pastoral features like a private
-                prayer wall, pastoral notes, and a care dashboard — but the core is free for
-                everyone.
+                praying for others.
               </p>
             </div>
           </section>

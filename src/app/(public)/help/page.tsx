@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'How do I submit a prayer request?',
-        a: 'Tap "Pray" in the navigation, then choose "Submit a Request." You can share publicly with the community or keep it private between you and any church you belong to.',
+        a: 'Tap "Add a Prayer Request" on the home page. You do not need an account. Everything you post is public, so please leave out last names and private details about other people.',
       },
     ],
   },
@@ -77,15 +77,15 @@ const SECTIONS: Section[] = [
     faqs: [
       {
         q: 'How is content moderated?',
-        a: 'Every submitted request is screened for content that violates our community guidelines (abuse, harassment, spam, explicit content). Requests that indicate the submitter may be in crisis surface in-app safety resources immediately — 988, Crisis Text Line, and others — so help is one tap away. Our moderation team also reviews reported content within 24 hours.',
+        a: 'An automatic check looks for abuse, spam and explicit content when something is posted. It can miss things, so please use Report if you see something wrong. If you are in crisis, "In crisis? Get help now" is always beside the form. This site is not an emergency service.',
       },
       {
         q: 'What if I see something inappropriate?',
-        a: "Use the report button on any request. Our moderation team reviews reports within 24 hours. You can also email hello@prayerjar.org for urgent concerns.",
+        a: "Use the report button on any request, or email hello@prayerjar.org.",
       },
       {
         q: 'Can I keep my request private?',
-        a: 'Yes. When submitting you can choose "Community" (public), "Church Only" (visible to your church members), or "Private" (only you and any assigned pastoral staff).',
+        a: 'Not yet. Anyone who visits the site can read a prayer you post. Your name is not shown beside it, and we ask search engines not to list prayer pages. Messages people write to you after praying are shown only to you.',
       },
       {
         q: 'What is the Prayer Partner feature?',
@@ -214,9 +214,9 @@ export default function HelpPage() {
       </div>
 
       <div className="mt-12 rounded-xl border bg-muted/50 p-6 text-center">
-        <p className="text-sm font-medium mb-1">Didn't find your answer?</p>
+        <p className="text-sm font-medium mb-1">Didn&apos;t find your answer?</p>
         <p className="text-sm text-muted-foreground mb-4">
-          We typically respond within one business day.
+          Write to us. A real person reads every message.
         </p>
         <Link
           href="/contact"

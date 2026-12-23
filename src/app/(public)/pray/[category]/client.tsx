@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { GuidedPrayer } from '@/components/guided-prayer';
 import { PrayerDialog } from '@/components/prayer-dialog';
@@ -9,14 +9,17 @@ import type { PublicPrayer } from '@/lib/public-prayer';
 
 /** Why there is no prayer to show. Only 'all-prayed' may thank the person (pj-s28-24). */
 type NoPrayer = 'all-prayed' | 'empty' | 'error';
+type Found = PublicPrayer & { canReceiveMessages: boolean };
 
-async function fetchRandomPrayer(category: string, urgent?: string): Promise<PublicPrayer | NoPrayer> {
+async function fetchRandomPrayer(category: string, urgent: string | undefined, prayedFor: string[]): Promise<Found | NoPrayer> {
   const params = new URLSearchParams({ category });
   if (urgent) params.set('urgent', urgent);
+  if (prayedFor.length > 0) params.set('exclude', prayedFor.join(','));
   const res = await fetch(`/api/v1/prayers/random?${params.toString()}`, { cache: 'no-store' });
   if (!res.ok) return 'error';
   const data = await res.json();
-  return data.prayer ?? (data.reason === 'all-prayed' ? 'all-prayed' : 'empty');
+  if (data.prayer) return { ...data.prayer, canReceiveMessages: data.canReceiveMessages === true };
+  return data.reason === 'all-prayed' ? 'all-prayed' : 'empty';
 }
 
 export default function PrayByCategoryClient({
@@ -29,12 +32,13 @@ export default function PrayByCategoryClient({
   urgent?: string;
 }) {
   const router = useRouter();
-  const [prayer, setPrayer] = useState<PublicPrayer | 'loading' | NoPrayer>('loading');
+  const [prayer, setPrayer] = useState<Found | 'loading' | NoPrayer>('loading');
   const [fetchKey, setFetchKey] = useState(0);
+  const prayedFor = useRef<string[]>([]);
 
   const PrayerLoader = useCallback(() => {
     if (prayer === 'loading') {
-      fetchRandomPrayer(category, urgent)
+      fetchRandomPrayer(category, urgent, prayedFor.current)
         .then(setPrayer)
         .catch(() => setPrayer('error'));
     }
@@ -43,6 +47,7 @@ export default function PrayByCategoryClient({
   }, [fetchKey]);
 
   function loadAnother() {
+    if (typeof prayer === 'object') prayedFor.current.push(prayer.id);
     setPrayer('loading');
     setFetchKey((k) => k + 1);
   }
@@ -102,6 +107,7 @@ export default function PrayByCategoryClient({
     <main className="max-w-xl mx-auto px-4 py-12">
       <GuidedPrayer
         prayer={prayer}
+        canReceiveMessages={prayer.canReceiveMessages}
         onPrayForAnother={loadAnother}
       />
       <div className="mt-6 text-center">

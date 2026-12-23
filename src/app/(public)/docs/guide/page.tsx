@@ -78,16 +78,16 @@ const SECTIONS: Section[] = [
         body: 'Select the category that best fits: Health, Family, Work, Relationships, Faith, Grief, Finance, Community, or Other.',
       },
       {
-        heading: 'Set privacy',
-        body: 'Public — visible to the full community. Church Only — visible only to your church members. Private — only you and any assigned pastoral staff.',
+        heading: 'Know who can see it',
+        body: 'Anyone who visits the site can read your prayer. There is no private option yet, so please leave out last names and private details about other people. We ask search engines not to list prayer pages.',
       },
       {
         heading: 'Optional: stay anonymous',
-        body: 'Toggle "Post anonymously" to hide your name. The community will pray without seeing who asked.',
+        body: 'Your name is not shown beside your prayer. Turn on "Keep me anonymous" to also keep your first name off your story if you later mark the prayer as answered.',
       },
       {
         heading: 'Optional: mark as urgent',
-        body: 'If you need prayer right now, flag it as urgent. Urgent requests surface higher in the feed.',
+        body: 'If you need prayer right now, flag it as urgent. People can choose to pray for urgent requests only.',
       },
       {
         heading: 'Submit',

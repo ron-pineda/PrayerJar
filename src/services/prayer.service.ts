@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { prayers, prayerInteractions, reports, users, notifications, type CategoryValue } from '@/db/schema';
-import { eq, and, or, sql, gt, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
+import { eq, and, or, sql, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
@@ -8,6 +8,7 @@ import { logModerationRejection } from './moderation-log.service';
 import { notRemovedByModeration } from './public-visibility';
 import { deletePrayerMedia, type PrayerMediaRow } from './blob-cleanup';
 import { toPublicPrayer } from '@/lib/public-prayer';
+import { notifyAdmins } from '@/lib/admin-notify';
 
 export type CreatePrayerInput = {
   content: string;
@@ -67,7 +68,17 @@ export async function createPrayer(input: CreatePrayerInput) {
     })
     .returning();
 
-  return prayer;
+  // Safe to post, but the person may be in danger. Rejected prayers already
+  // alert admins through logModerationRejection; posted ones never did.
+  if (moderation.selfHarm) {
+    notifyAdmins({
+      subject: '[URGENT] A posted prayer may be from someone in crisis',
+      body: 'The automatic check flagged a prayer that was posted. The person was shown crisis help.',
+      link: `https://prayerjar.org/p/${prayer.id}`,
+    }).catch(() => {});
+  }
+
+  return { ...prayer, selfHarm: moderation.selfHarm };
 }
 
 function prayableConditions(category: CategoryValue | 'any', urgentOnly: boolean): SQL[] {
@@ -107,8 +118,20 @@ export async function hasPrayedForOthers(category: CategoryValue | 'any', urgent
   return rows.length > 0;
 }
 
-export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnly = false, excludeUserId?: string | null) {
+/**
+ * The next person to pray for: whoever has been prayed for least, at random
+ * among ties, so nobody is left waiting. `excludeIds` are prayers a visitor
+ * has just prayed for; without it a signed-out visitor would keep getting the
+ * same one until its count caught up.
+ */
+export async function getRandomPrayer(
+  category: CategoryValue | 'any',
+  urgentOnly = false,
+  excludeUserId?: string | null,
+  excludeIds: string[] = [],
+) {
   const conditions = prayableConditions(category, urgentOnly);
+  if (excludeIds.length > 0) conditions.push(notInArray(prayers.id, excludeIds));
   // authorId is nullable (anonymous prayers), and `NULL != x` evaluates to NULL
   // not TRUE in SQL — so we must explicitly allow NULL through.
   if (excludeUserId) {
@@ -128,7 +151,7 @@ export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnl
     .select()
     .from(prayers)
     .where(and(...conditions))
-    .orderBy(sql`RANDOM()`)
+    .orderBy(prayers.prayerCount, sql`RANDOM()`)
     .limit(1);
 
   return results[0] ?? null;
@@ -400,7 +423,7 @@ export async function searchPrayers(opts: {
     .select()
     .from(prayers)
     .where(and(...conditions))
-    .orderBy(prayers.createdAt)
+    .orderBy(desc(prayers.createdAt))
     .limit(limit)
     .offset(offset);
 }
@@ -428,7 +451,7 @@ export async function getAnsweredPrayersFiltered(
     .select()
     .from(prayers)
     .where(and(...conditions))
-    .orderBy(prayers.createdAt);
+    .orderBy(desc(prayers.answeredAt));
 
   // The praise wall hands these rows to a client component and returns them
   // from a server action, so they must be the public shape: no authorId, no

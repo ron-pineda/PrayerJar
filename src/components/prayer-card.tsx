@@ -17,6 +17,8 @@ import dynamic from 'next/dynamic';
 import { ExpandableText } from './expandable-text';
 import { AdoptPrayerButton } from './adopt-prayer-button';
 import { PrayerCardMenu } from './prayer-card-menu';
+import { PrayerMessages } from './prayer-messages';
+import type { AuthorMessage } from '@/services/interaction.service';
 
 // Every prayer in the feed renders a card, but the dialogs and the celebration
 // only ever appear for your own prayers after a click. Loading them lazily and
@@ -50,9 +52,11 @@ interface PrayerCardProps {
   adoptionCount?: number;
   showDelete?: boolean;
   isOwnPrayer?: boolean;
+  /** Only ever passed on the author's own page. */
+  messages?: AuthorMessage[];
 }
 
-export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showDelete = false, isOwnPrayer = false }: PrayerCardProps) {
+export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showDelete = false, isOwnPrayer = false, messages = [] }: PrayerCardProps) {
   const Icon = CATEGORY_ICONS[prayer.category] ?? Star;
   const ago = formatDistanceToNow(new Date(prayer.createdAt), { addSuffix: true });
 
@@ -190,6 +194,8 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
             )}
           </div>
         )}
+
+        {isOwnPrayer && <PrayerMessages messages={messages} />}
 
         {/* Own prayer card action area */}
         {isOwnPrayer && (

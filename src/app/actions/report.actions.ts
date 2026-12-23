@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
-import { reports } from '@/db/schema';
+import { prayerInteractions, prayers, reports } from '@/db/schema';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { and, eq } from 'drizzle-orm';
@@ -68,5 +68,35 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
     }).catch(() => {});
   }
 
+  return { success: true };
+}
+
+/** Only the person a message was written to can see it, so only they can report it. */
+export async function reportMessageAction(interactionId: string): Promise<SubmitReportResult> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId || !z.string().uuid().safeParse(interactionId).success) {
+    return { error: 'Please sign in and try again.' };
+  }
+
+  const [mine] = await db
+    .select({ id: prayerInteractions.id })
+    .from(prayerInteractions)
+    .innerJoin(prayers, eq(prayers.id, prayerInteractions.prayerId))
+    .where(and(eq(prayerInteractions.id, interactionId), eq(prayers.authorId, userId)))
+    .limit(1);
+  if (!mine) return { error: 'We could not find that message.' };
+
+  const rateCheck = await checkRateLimit('report', userId);
+  if (!rateCheck.allowed) return { error: 'Too many reports. Please wait before reporting again.' };
+
+  // interactionId only: with prayerId set as well, "Remove Content" would take
+  // down the author's own prayer along with the message.
+  await db.insert(reports).values({ reporterId: userId, interactionId, reason: 'message', status: 'pending' });
+  notifyAdmins({
+    subject: '[Admin] A message was reported',
+    body: 'Someone reported a message they received after asking for prayer.',
+    link: 'https://prayerjar.org/admin/queue',
+  }).catch(() => {});
   return { success: true };
 }

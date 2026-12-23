@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { submitPrayerAction } from '@/app/actions/prayer.actions';
-import { CrisisResources } from './crisis-resources';
+import { CrisisResources, type CrisisContext } from './crisis-resources';
 import { PhotoUpload } from './photo-upload';
 import { AudioRecorder } from './audio-recorder';
 import { SubmissionPrompt } from './submission-prompt';
@@ -23,11 +23,22 @@ const CATEGORIES: ReadonlyArray<{ value: Category; label: string }> = [
   ...PRAYER_CATEGORIES,
 ];
 
-export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) {
-  const [pending, setPending] = useState(false);
+export function PrayerForm({
+  onSuccess,
+  onPendingChange,
+}: {
+  onSuccess?: (id: string) => void;
+  onPendingChange?: (pending: boolean) => void;
+}) {
+  const [pending, setPendingState] = useState(false);
+  function setPending(value: boolean) {
+    setPendingState(value);
+    onPendingChange?.(value);
+  }
   const [error, setError] = useState('');
   const [retryAfterMs, setRetryAfterMs] = useState<number | null>(null);
-  const [showCrisis, setShowCrisis] = useState(false);
+  const [help, setHelp] = useState<CrisisContext | null>(null);
+  const [postedId, setPostedId] = useState<string | null>(null);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [isUrgent, setIsUrgent] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -49,10 +60,28 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
     if (imageUrl) formData.set('imageUrl', imageUrl);
     if (audioUrl) formData.set('audioUrl', audioUrl);
 
+    // Pending keeps the dialog open, so it must always clear, and only after
+    // any crisis help is on screen.
+    try {
+      await submit(formData, e.target as HTMLFormElement);
+    } catch (err) {
+      console.error('[PrayerForm] submit failed:', err);
+      setError('We could not reach the site. Please check your connection and try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function submit(formData: FormData, form: HTMLFormElement) {
     const result = await submitPrayerAction(formData);
-    setPending(false);
 
     if (result.success) {
+      if (result.showHelp) {
+        // onSuccess closes the dialog around this form, so it waits for them.
+        setPostedId(result.prayerId);
+        setHelp('posted');
+      }
+
       // If grief category and both grief fields are filled, save the anniversary date
       if (category === 'grief' && griefLabel.trim() && griefDate) {
         try {
@@ -70,8 +99,8 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
         }
       }
 
-      onSuccess?.(result.prayerId);
-      (e.target as HTMLFormElement).reset();
+      if (!result.showHelp) onSuccess?.(result.prayerId);
+      form.reset();
       setContent('');
       setImageUrl(null);
       setAudioUrl(null);
@@ -79,11 +108,19 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
       setGriefLabel('');
       setGriefDate('');
     } else if (result.selfHarm) {
-      setShowCrisis(true);
+      setHelp('not-posted');
     } else if (result.rateLimited && result.retryAfterMs) {
       setRetryAfterMs(result.retryAfterMs);
     } else {
       setError(result.error);
+    }
+  }
+
+  function closeHelp() {
+    setHelp(null);
+    if (postedId) {
+      setPostedId(null);
+      onSuccess?.(postedId);
     }
   }
 
@@ -106,6 +143,13 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
             value={content}
             onChange={(e) => setContent(e.target.value)}
           />
+          <button
+            type="button"
+            onClick={() => setHelp('asked')}
+            className="py-1 text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground"
+          >
+            In crisis? Get help now
+          </button>
         </div>
 
         <div className="space-y-2">
@@ -188,7 +232,7 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
         </Button>
       </form>
 
-      <CrisisResources open={showCrisis} onClose={() => setShowCrisis(false)} />
+      <CrisisResources context={help} onClose={closeHelp} />
     </>
   );
 }

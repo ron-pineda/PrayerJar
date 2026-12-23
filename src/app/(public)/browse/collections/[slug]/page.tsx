@@ -6,6 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, BookMarked } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
+export const metadata: Metadata = {
+  title: 'Prayer Collection | The Prayer Jar',
+  robots: { index: false, follow: false }, // the page shows what people wrote
+};
+
 export const dynamic = 'force-dynamic';
 
 interface CollectionData {

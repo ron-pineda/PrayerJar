@@ -34,4 +34,20 @@ describe('GET /api/v1/prayers/random says why nothing was found (pj-s28-24)', ()
     expect(await get()).toEqual({ prayer: null, reason: 'empty' });
     expect(h.prayed).not.toHaveBeenCalled();
   });
+
+  it.each([['author-1', true], [null, false]])('says whether anyone can read a message (author %s)', async (authorId, expected) => {
+    h.auth.mockResolvedValue(null);
+    h.random.mockResolvedValue({ id: 'p1', authorId });
+    const body = await get();
+    expect(body.canReceiveMessages).toBe(expected);
+    expect(JSON.stringify(body)).not.toContain('author-1');
+  });
+
+  it('skips prayers this visitor has just prayed for, ignoring anything that is not an id', async () => {
+    h.auth.mockResolvedValue(null);
+    const id = '0b0e3c1e-7f3a-4c0e-9a57-3f1a7c1d2e3f';
+    const res = await GET(new NextRequest(`http://localhost/api/v1/prayers/random?category=any&exclude=${id},nope`));
+    expect(h.random).toHaveBeenCalledWith('any', false, undefined, [id]);
+    expect(await res.json()).toEqual({ prayer: null, reason: 'all-prayed' });
+  });
 });
