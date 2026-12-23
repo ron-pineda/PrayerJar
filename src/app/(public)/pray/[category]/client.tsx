@@ -76,7 +76,7 @@ export default function PrayByCategoryClient({
     const headline = urgent
       ? allPrayed
         ? `You've prayed for every urgent request ${where}. Thank you.`
-        : `There are no urgent requests ${where} right now.`
+        : `No one else has an urgent request ${where} right now.`
       : allPrayed
         ? `You've prayed for everyone ${where}. Thank you.`
         : `No one else is asking for prayer ${where} right now.`;

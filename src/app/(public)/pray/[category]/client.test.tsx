@@ -35,7 +35,7 @@ describe('/pray/[category] when there is no prayer to show (pj-s28-24)', () => {
 
   it.each([
     ['all-prayed', "You've prayed for every urgent request here. Thank you."],
-    ['empty', 'There are no urgent requests here right now.'],
+    ['empty', 'No one else has an urgent request here right now.'],
   ])('with Urgent only on, %s speaks only about urgent requests', async (reason, text) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ prayer: null, reason })));
     render(<PrayByCategoryClient category="any" label="Any" urgent="1" />);

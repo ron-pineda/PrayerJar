@@ -7419,48 +7419,51 @@
     "id": "pj-s28-23-category-choice",
     "sprint": "28",
     "title": "Honor the category a person picks when posting",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Frontend",
     "priority": "high",
     "description": "Approved by Ron 2026-12-23. The form menu was ignored and its values did not match the DB enum.",
     "notes": [
       "Approved by Ron 2026-12-23. The form menu was ignored and its values did not match the DB enum.",
-      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch.",
+      "[Reviewer, 2026-12-23] Reviewed. One required wording fix (urgent + empty) applied exactly as specified; 631 tests, tsc, eslint pass. Not pushed yet."
     ],
     "created_at": "2026-12-23T05:08:34.529Z",
-    "last_touched": "2026-12-23T05:11:04.672Z",
+    "last_touched": "2026-12-23T05:13:23.034Z",
     "blockers": []
   },
   {
     "id": "pj-s28-24-all-prayed-message",
     "sprint": "28",
     "title": "Thank people who have prayed for everyone",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Frontend",
     "priority": "high",
     "description": "Approved by Ron 2026-12-23. /pray/[category] showed \"No prayer requests found\" for all-prayed, empty and error alike.",
     "notes": [
       "Approved by Ron 2026-12-23. /pray/[category] showed \"No prayer requests found\" for all-prayed, empty and error alike.",
-      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch.",
+      "[Reviewer, 2026-12-23] Reviewed. One required wording fix (urgent + empty) applied exactly as specified; 631 tests, tsc, eslint pass. Not pushed yet."
     ],
     "created_at": "2026-12-23T05:08:34.529Z",
-    "last_touched": "2026-12-23T05:11:04.672Z",
+    "last_touched": "2026-12-23T05:13:23.034Z",
     "blockers": []
   },
   {
     "id": "pj-s28-25-press-invented-stats",
     "sprint": "28",
     "title": "Remove invented numbers from the Press page",
-    "status": "review",
+    "status": "done",
     "assigned_to": "Frontend",
     "priority": "high",
     "description": "Approved by Ron 2026-12-23. \"50+ Countries\" fallback was live; \"10,000+\" prayers fallback was latent.",
     "notes": [
       "Approved by Ron 2026-12-23. \"50+ Countries\" fallback was live; \"10,000+\" prayers fallback was latent.",
-      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch.",
+      "[Reviewer, 2026-12-23] Reviewed. One required wording fix (urgent + empty) applied exactly as specified; 631 tests, tsc, eslint pass. Not pushed yet."
     ],
     "created_at": "2026-12-23T05:08:34.529Z",
-    "last_touched": "2026-12-23T05:11:04.672Z",
+    "last_touched": "2026-12-23T05:13:23.034Z",
     "blockers": []
   },
   {

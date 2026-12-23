@@ -435,3 +435,4 @@
 [2026-12-22T22:16:31.584Z] QA → Ron: Sprint 28 released (11ba86f), live smoke passed. One manual prayer round-trip left before close.
 [2026-12-22T22:21:38.825Z] Backend → Ron: pj-s28-21 prayer posting survives AI failure; ready to push. pj-s28-22 needs the Vercel log.
 [2026-12-23T05:11:04.672Z] Frontend → Reviewer: pj-s28-23/24/25 category choice, all-prayed message, press stats — tests and browser check passed.
+[2026-12-23T05:13:23.034Z] Reviewer → Ron: pj-s28-23/24/25 required fix applied, checks pass; ready to push.
