@@ -14,6 +14,8 @@ export type CreatePrayerInput = {
   isAnonymous: boolean;
   isUrgent: boolean;
   authorId: string | null;
+  /** What the person picked. Leave out to let the AI choose. */
+  category?: CategoryValue;
   imageUrl?: string | null;
   audioUrl?: string | null;
 };
@@ -57,7 +59,8 @@ export async function createPrayer(input: CreatePrayerInput) {
       authorId: input.authorId,
       imageUrl: input.imageUrl ?? null,
       audioUrl: input.audioUrl ?? null,
-      category: categorization.category,
+      // The person's own choice always beats the AI's guess (pj-s28-23).
+      category: input.category ?? categorization.category,
       tags: categorization.tags,
       suggestedVerse: categorization.verse,
       expiresAt: addDays(new Date(), 30),
@@ -67,7 +70,7 @@ export async function createPrayer(input: CreatePrayerInput) {
   return prayer;
 }
 
-export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnly = false, excludeUserId?: string | null) {
+function prayableConditions(category: CategoryValue | 'any', urgentOnly: boolean): SQL[] {
   // `status` decides wall visibility. Auto-expiry is suspended (pj-s26-13),
   // so expiresAt must not hide an active prayer (pj-s28-07). Content removed
   // by moderation stays off the wall even if its status says active
@@ -80,6 +83,32 @@ export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnl
 
   if (category !== 'any') conditions.push(eq(prayers.category, category));
   if (urgentOnly) conditions.push(eq(prayers.isUrgent, true));
+  return conditions;
+}
+
+/**
+ * Has this user prayed for at least one matching prayer that isn't their own?
+ * When getRandomPrayer finds nothing, this tells "you have prayed for everyone"
+ * apart from "nobody else has posted here" (pj-s28-24).
+ */
+export async function hasPrayedForOthers(category: CategoryValue | 'any', urgentOnly: boolean, userId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: prayers.id })
+    .from(prayers)
+    .innerJoin(prayerInteractions, eq(prayerInteractions.prayerId, prayers.id))
+    .where(
+      and(
+        ...prayableConditions(category, urgentOnly),
+        eq(prayerInteractions.userId, userId),
+        or(isNull(prayers.authorId), ne(prayers.authorId, userId))
+      )
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function getRandomPrayer(category: CategoryValue | 'any', urgentOnly = false, excludeUserId?: string | null) {
+  const conditions = prayableConditions(category, urgentOnly);
   // authorId is nullable (anonymous prayers), and `NULL != x` evaluates to NULL
   // not TRUE in SQL — so we must explicitly allow NULL through.
   if (excludeUserId) {

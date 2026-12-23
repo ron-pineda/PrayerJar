@@ -134,7 +134,7 @@ export default async function PrayByCategoryPage({ params, searchParams }: Props
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PrayByCategoryClient category={category} urgent={urgent} />
+      <PrayByCategoryClient category={category} label={label} urgent={urgent} />
     </>
   );
 }

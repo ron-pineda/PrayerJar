@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { refreshActivityLevel } from '@/lib/progressive-disclosure';
+import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
 const submitPrayerSchema = z.object({
   content: z.string().min(10, 'Please write at least 10 characters').max(1000),
@@ -15,6 +16,14 @@ const submitPrayerSchema = z.object({
   imageUrl: z.string().url().nullable().optional(),
   audioUrl: z.string().url().nullable().optional(),
 });
+
+/**
+ * 'general', missing and unknown values all mean "let the AI choose". A bad
+ * category must never stop someone from posting (pj-s28-23).
+ */
+function chosenCategory(value: FormDataEntryValue | null): CategoryValue | undefined {
+  return PRAYER_CATEGORIES.find((c) => c.value === value)?.value;
+}
 
 export type SubmitPrayerResult =
   | { success: true; prayerId: string }
@@ -53,6 +62,7 @@ export async function submitPrayerAction(
   try {
     const prayer = await createPrayer({
       ...parsed.data,
+      category: chosenCategory(formData.get('category')),
       authorId: session?.user?.id ?? null,
       imageUrl: parsed.data.imageUrl ?? null,
       audioUrl: parsed.data.audioUrl ?? null,

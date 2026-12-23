@@ -3,38 +3,49 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { GuidedPrayer } from '@/components/guided-prayer';
+import { PrayerDialog } from '@/components/prayer-dialog';
 import { Button } from '@/components/ui/button';
 import type { PublicPrayer } from '@/lib/public-prayer';
 
-async function fetchRandomPrayer(category: string, urgent?: string): Promise<PublicPrayer | null> {
+/** Why there is no prayer to show. Only 'all-prayed' may thank the person (pj-s28-24). */
+type NoPrayer = 'all-prayed' | 'empty' | 'error';
+
+async function fetchRandomPrayer(category: string, urgent?: string): Promise<PublicPrayer | NoPrayer> {
   const params = new URLSearchParams({ category });
   if (urgent) params.set('urgent', urgent);
   const res = await fetch(`/api/v1/prayers/random?${params.toString()}`, { cache: 'no-store' });
-  if (!res.ok) return null;
+  if (!res.ok) return 'error';
   const data = await res.json();
-  return data.prayer ?? null;
+  return data.prayer ?? (data.reason === 'all-prayed' ? 'all-prayed' : 'empty');
 }
 
 export default function PrayByCategoryClient({
   category,
+  label,
   urgent,
 }: {
   category: string;
+  label: string;
   urgent?: string;
 }) {
   const router = useRouter();
-  const [prayer, setPrayer] = useState<PublicPrayer | null | 'loading' | 'empty'>('loading');
+  const [prayer, setPrayer] = useState<PublicPrayer | 'loading' | NoPrayer>('loading');
   const [fetchKey, setFetchKey] = useState(0);
 
   const PrayerLoader = useCallback(() => {
     if (prayer === 'loading') {
       fetchRandomPrayer(category, urgent)
-        .then((p) => setPrayer(p ?? 'empty'))
-        .catch(() => setPrayer('empty'));
+        .then(setPrayer)
+        .catch(() => setPrayer('error'));
     }
     return null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchKey]);
+
+  function loadAnother() {
+    setPrayer('loading');
+    setFetchKey((k) => k + 1);
+  }
 
   if (prayer === 'loading') {
     return (
@@ -47,12 +58,37 @@ export default function PrayByCategoryClient({
     );
   }
 
-  if (prayer === 'empty' || prayer === null) {
+  if (prayer === 'error') {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-lg font-medium">No prayer requests found in this category.</p>
-        <p className="text-muted-foreground">Check back later or try another category.</p>
-        <Button onClick={() => router.push('/pray')}>Back to Categories</Button>
+        <p className="text-lg font-medium">We couldn&apos;t load a prayer just now.</p>
+        <p className="text-muted-foreground">Please try again in a moment.</p>
+        <Button onClick={loadAnother}>Try again</Button>
+      </div>
+    );
+  }
+
+  if (prayer === 'all-prayed' || prayer === 'empty') {
+    const allPrayed = prayer === 'all-prayed';
+    const narrowed = category !== 'any' || !!urgent;
+    return (
+      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+        <p className="text-lg font-medium">
+          {allPrayed
+            ? `You've prayed for everyone ${category === 'any' ? 'here' : `in ${label}`}. Thank you.`
+            : 'No one else is asking for prayer here right now.'}
+        </p>
+        <p className="text-muted-foreground">
+          New prayers will appear as people share them. Is there something we can pray about with you?
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <PrayerDialog />
+          {narrowed && (
+            <Button size="lg" variant="outline" onClick={() => router.push('/pray')}>
+              Choose another category
+            </Button>
+          )}
+        </div>
       </div>
     );
   }
@@ -61,10 +97,7 @@ export default function PrayByCategoryClient({
     <main className="max-w-xl mx-auto px-4 py-12">
       <GuidedPrayer
         prayer={prayer}
-        onPrayForAnother={() => {
-          setPrayer('loading');
-          setFetchKey((k) => k + 1);
-        }}
+        onPrayForAnother={loadAnother}
       />
       <div className="mt-6 text-center">
         <Button variant="ghost" onClick={() => router.push('/pray')}>

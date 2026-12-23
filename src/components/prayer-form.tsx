@@ -13,19 +13,15 @@ import { PhotoUpload } from './photo-upload';
 import { AudioRecorder } from './audio-recorder';
 import { SubmissionPrompt } from './submission-prompt';
 import { RateLimitCountdown } from './rate-limit-countdown';
+import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
-const CATEGORIES = [
-  'general',
-  'healing',
-  'relationships',
-  'grief',
-  'finances',
-  'guidance',
-  'praise',
-  'other',
-] as const;
+/** 'general' is not a stored category: it means "let the AI choose". */
+type Category = CategoryValue | 'general';
 
-type Category = (typeof CATEGORIES)[number];
+const CATEGORIES: ReadonlyArray<{ value: Category; label: string }> = [
+  { value: 'general', label: 'General' },
+  ...PRAYER_CATEGORIES,
+];
 
 export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) {
   const [pending, setPending] = useState(false);
@@ -49,6 +45,7 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
     const formData = new FormData(e.currentTarget);
     formData.set('isAnonymous', String(isAnonymous));
     formData.set('isUrgent', String(isUrgent));
+    formData.set('category', category);
     if (imageUrl) formData.set('imageUrl', imageUrl);
     if (audioUrl) formData.set('audioUrl', audioUrl);
 
@@ -113,14 +110,14 @@ export function PrayerForm({ onSuccess }: { onSuccess?: (id: string) => void }) 
 
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
-          <Select name="category" value={category} onValueChange={(v) => setCategory((v ?? 'general') as Category)}>
+          <Select name="category" items={CATEGORIES} value={category} onValueChange={(v) => setCategory((v ?? 'general') as Category)}>
             <SelectTrigger id="category" className="w-full">
               <SelectValue placeholder="Select a category" />
             </SelectTrigger>
             <SelectContent>
-              {CATEGORIES.map((cat) => (
-                <SelectItem key={cat} value={cat}>
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
+              {CATEGORIES.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>

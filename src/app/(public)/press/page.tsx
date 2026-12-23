@@ -29,8 +29,9 @@ export default async function PressPage() {
   const stats = await getPressStats();
 
   const keyStats = [
-    { stat: stats.countries > 0 ? `${stats.countries}+` : '50+', label: 'Countries' },
-    { stat: stats.prayerCount > 0 ? formatStat(stats.prayerCount) : '10,000+', label: 'Prayers submitted' },
+    // Real counts only. A zero is left out, never replaced with a made-up number (pj-s28-25).
+    ...(stats.countries > 0 ? [{ stat: formatStat(stats.countries), label: 'Countries' }] : []),
+    ...(stats.prayerCount > 0 ? [{ stat: formatStat(stats.prayerCount), label: 'Prayers submitted' }] : []),
     { stat: '24/7', label: 'Availability' },
     { stat: 'Free', label: 'For everyone' },
   ];
@@ -51,13 +52,13 @@ export default async function PressPage() {
           <p className="text-sm text-muted-foreground">
             PrayerJar is a community prayer platform where people submit anonymous or named prayer
             requests, and anyone can pray for them. Built for the moment you need prayer right now
-            — 24/7, no church membership required. Trusted by people across the globe.
+            — 24/7, no church membership required.
           </p>
         </section>
 
         <section>
           <h2 className="text-base font-semibold text-foreground mb-4">Key Stats</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
             {keyStats.map(({ stat, label }) => (
               <div
                 key={label}

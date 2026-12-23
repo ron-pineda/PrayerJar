@@ -7391,10 +7391,11 @@
     "description": "categorizePrayer had no fallback, so any AI failure blocked the post. Now falls back to category other after an error or 8s. Reproduced in prayer.ai-down.test.ts; 610/610. Live cause is suspected, not confirmed: needs the Vercel log line [categorizePrayer] or [submitPrayerAction].",
     "notes": [
       "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live.",
-      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit."
+      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit.",
+      "[Ron, 2026-12-22] Live test: signed-in post succeeded and the AI labelled it Health."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-22T22:24:46.412Z",
+    "last_touched": "2026-12-23T05:11:04.672Z",
     "blockers": []
   },
   {
@@ -7407,10 +7408,74 @@
     "description": "moderateContent fails open, so if the gateway is down, prayers and messages post with no screening and no crisis resources. Confirm the gateway error in Vercel logs, then fix auth/credits.",
     "notes": [
       "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live.",
-      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit."
+      "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit.",
+      "[Ron, 2026-12-22] Live test: signed-in post succeeded and the AI labelled it Health."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-22T22:24:46.412Z",
+    "last_touched": "2026-12-23T05:11:04.672Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s28-23-category-choice",
+    "sprint": "28",
+    "title": "Honor the category a person picks when posting",
+    "status": "review",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Approved by Ron 2026-12-23. The form menu was ignored and its values did not match the DB enum.",
+    "notes": [
+      "Approved by Ron 2026-12-23. The form menu was ignored and its values did not match the DB enum.",
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+    ],
+    "created_at": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T05:11:04.672Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s28-24-all-prayed-message",
+    "sprint": "28",
+    "title": "Thank people who have prayed for everyone",
+    "status": "review",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Approved by Ron 2026-12-23. /pray/[category] showed \"No prayer requests found\" for all-prayed, empty and error alike.",
+    "notes": [
+      "Approved by Ron 2026-12-23. /pray/[category] showed \"No prayer requests found\" for all-prayed, empty and error alike.",
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+    ],
+    "created_at": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T05:11:04.672Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s28-25-press-invented-stats",
+    "sprint": "28",
+    "title": "Remove invented numbers from the Press page",
+    "status": "review",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Approved by Ron 2026-12-23. \"50+ Countries\" fallback was live; \"10,000+\" prayers fallback was latent.",
+    "notes": [
+      "Approved by Ron 2026-12-23. \"50+ Countries\" fallback was live; \"10,000+\" prayers fallback was latent.",
+      "[QA, 2026-12-23] 629/629 unit tests, tsc and eslint clean, checked in a browser on the Neon branch."
+    ],
+    "created_at": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T05:11:04.672Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-anon-delete",
+    "sprint": "29",
+    "title": "People who post signed out cannot delete their prayer",
+    "status": "proposed",
+    "assigned_to": "Backend",
+    "priority": "medium",
+    "description": "Found 2026-12-22: author_id is null, so it never appears in My Prayers and deletePrayer cannot match it.",
+    "notes": [
+      "Found 2026-12-22: author_id is null, so it never appears in My Prayers and deletePrayer cannot match it."
+    ],
+    "created_at": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T05:08:34.529Z",
     "blockers": []
   }
 ]
