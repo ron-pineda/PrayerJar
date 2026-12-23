@@ -130,6 +130,16 @@ export const prayers = pgTable('prayers', {
   videoDurationSeconds: integer('video_duration_seconds'),
 });
 
+/** "How are you now?" Public wherever the prayer is. */
+export const prayerUpdates = pgTable('prayer_updates', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  prayerId: uuid('prayer_id').notNull().references(() => prayers.id, { onDelete: 'cascade' }),
+  content: text('content').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [index('prayer_updates_prayer_idx').on(t.prayerId, t.createdAt)]);
+
+export type PrayerUpdate = typeof prayerUpdates.$inferSelect;
+
 export const prayerInteractions = pgTable('prayer_interactions', {
   id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   prayerId: uuid('prayer_id').notNull().references(() => prayers.id, { onDelete: 'cascade' }),

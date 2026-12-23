@@ -52,6 +52,10 @@ export default function PrivacyPage() {
             Moderators may hide or remove a request that breaks our guidelines.
           </p>
           <p className="mt-3">
+            If you share how you are now, anyone who can read the prayer can read that too. You can
+            remove it any time, and it is deleted with the prayer.
+          </p>
+          <p className="mt-3">
             Each prayer request also has its own share page. Anyone with the link can open it.
             We ask search engines not to list these pages, but we can&apos;t control what they do. If
             you gave a name, it is shown there too.

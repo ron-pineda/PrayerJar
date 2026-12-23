@@ -120,10 +120,6 @@ const SECTIONS: Section[] = [
         heading: 'Write the prayer you prayed',
         body: 'This is optional. Only the person who asked can read it. It is offered when they have a way to come back and see it.',
       },
-      {
-        heading: 'Adopt a request',
-        body: "Want to commit to praying for someone consistently? Tap \"Adopt\" to add it to your Prayer Journal for ongoing intercession.",
-      },
     ],
   },
   {
@@ -137,7 +133,7 @@ const SECTIONS: Section[] = [
     steps: [
       {
         heading: 'What the journal tracks',
-        body: 'Every request you pray for — with or without a message — is logged in your journal automatically. Adopted requests are pinned.',
+        body: 'Every request you pray for — with or without a message — is logged in your journal automatically.',
       },
       {
         heading: 'Accessing the journal',
@@ -160,7 +156,7 @@ const SECTIONS: Section[] = [
     steps: [
       {
         heading: 'Mark it as answered',
-        body: 'Go to My Prayers (/my-prayers), find the request, and tap "Mark as Answered."',
+        body: 'Go to My Prayers, or open your private link, and tap "It was answered." If you are still waiting, tap "Share how you are now" instead.',
       },
       {
         heading: 'Share your testimony (optional)',

@@ -1,8 +1,9 @@
 import { textToCheck } from '@/lib/display-name';
 import { hasPrivateLink, newPrivatePrayerId } from '@/lib/private-link';
+import { isUuid } from '@/lib/uuid';
 import { db } from '@/db';
 import { prayers, prayerInteractions, reports, notifications, type CategoryValue } from '@/db/schema';
-import { eq, and, or, sql, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
+import { eq, and, or, sql, getTableColumns, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
@@ -188,6 +189,7 @@ export async function getPrayerById(id: string) {
  * Authors still see their own prayers in /my-prayers (getPrayersByAuthor).
  */
 export async function getPublicPrayerById(id: string) {
+  if (!isUuid(id)) return null;
   const results = await db
     .select()
     .from(prayers)
@@ -203,12 +205,16 @@ export async function getPublicPrayerById(id: string) {
   return results[0] ?? null;
 }
 
+/** Newest first. `isPublic` is false once it expired or was removed. */
 export async function getPrayersByAuthor(authorId: string) {
   return db
-    .select()
+    .select({
+      ...getTableColumns(prayers),
+      isPublic: sql<boolean>`${prayers.status} in ('active', 'answered') and ${notRemovedByModeration}`,
+    })
     .from(prayers)
     .where(eq(prayers.authorId, authorId))
-    .orderBy(prayers.createdAt);
+    .orderBy(desc(prayers.createdAt));
 }
 
 export async function markPrayerAnswered(
@@ -233,8 +239,9 @@ export async function markPrayerAnswered(
       and(
         eq(prayers.id, id),
         eq(prayers.authorId, authorId),
-        // Answering puts a prayer on the praise wall, so a prayer moderation
-        // removed must not be answerable either. Returns null.
+        // Answering makes a prayer public, so one that was taken down, by a
+        // moderator or because its group was deleted, must stay down.
+        eq(prayers.status, 'active'),
         notRemovedByModeration
       )
     )
@@ -344,7 +351,7 @@ async function deletePrayerWhere(owned: SQL): Promise<boolean> {
 }
 
 /** Callers must already have checked the private link's signature. */
-const heldByPrivateLink = (id: string) =>
+export const heldByPrivateLink = (id: string) =>
   and(eq(prayers.id, id), isNull(prayers.authorId), isNull(prayers.groupId), sql`${hasPrivateLink(id)}`)!;
 
 /** What the holder of a private link sees, even after it leaves the public pages. */
@@ -354,6 +361,14 @@ export async function getPrivatePrayer(id: string) {
       id: prayers.id,
       content: prayers.content,
       prayerCount: prayers.prayerCount,
+      displayName: prayers.displayName,
+      isAnonymous: prayers.isAnonymous,
+      isUrgent: prayers.isUrgent,
+      status: prayers.status,
+      createdAt: prayers.createdAt,
+      imageUrl: prayers.imageUrl,
+      audioUrl: prayers.audioUrl,
+      testimony: prayers.testimony,
       isPublic: sql<boolean>`${prayers.status} in ('active', 'answered') and ${notRemovedByModeration}`,
     })
     .from(prayers)
@@ -364,39 +379,6 @@ export async function getPrivatePrayer(id: string) {
 
 export async function deletePrivatePrayer(id: string): Promise<boolean> {
   return deletePrayerWhere(heldByPrivateLink(id));
-}
-
-/**
- * Renew a prayer for another 30 days.
- *
- * This used to set `expiresAt` only, which meant renewing an already-expired
- * prayer left `status: 'expired'` — the prayer stayed hidden from every wall
- * forever and the button appeared to do nothing. Renewal now restores the
- * prayer to `active` as well.
- *
- * Answered prayers are excluded: they belong on the praise wall, and renewal
- * must never quietly un-answer one. Renewing an answered prayer is a no-op
- * and returns null.
- *
- * Prayers removed by moderation are excluded as well (pj-s28-10). "Remove
- * Content" sets status 'expired', which looks the same as an ordinary expiry,
- * so without this guard an author could renew moderated content back onto
- * the wall. Renewing one returns null.
- */
-export async function renewPrayer(id: string, authorId: string) {
-  const [updated] = await db
-    .update(prayers)
-    .set({ expiresAt: addDays(new Date(), 30), status: 'active' })
-    .where(
-      and(
-        eq(prayers.id, id),
-        eq(prayers.authorId, authorId),
-        ne(prayers.status, 'answered'),
-        notRemovedByModeration
-      )
-    )
-    .returning();
-  return updated ?? null;
 }
 
 export async function expireOverduePrayers() {
@@ -494,6 +476,7 @@ export async function getAnsweredPrayersFiltered(
 
 
 export async function getTestimonyById(prayerId: string) {
+  if (!isUuid(prayerId)) return null;
   const [row] = await db
     .select({
       id: prayers.id,

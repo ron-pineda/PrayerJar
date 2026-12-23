@@ -22,11 +22,11 @@ export function PrayerMessages({ messages, privateKey }: { messages: AuthorMessa
   }
 
   return (
-    <section aria-label="Messages from people who prayed" className="space-y-3 border-t pt-4">
-      <p className="text-sm font-medium">From people who prayed for you</p>
+    <section aria-label="Messages from people who prayed" className="space-y-3">
+      <p className="text-base font-medium">What people wrote after praying</p>
       <ul className="space-y-3">
         {visible.map((m) => (
-          <li key={m.id} className="rounded-lg bg-amber-50/70 dark:bg-amber-950/25 p-4">
+          <li key={m.id} className="rounded-2xl bg-card px-5 py-4">
             <p className="font-words text-lg leading-relaxed whitespace-pre-wrap break-words">{m.message}</p>
             <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
               <span>{m.from ?? 'Someone who prayed for you'}</span>

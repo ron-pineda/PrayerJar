@@ -56,8 +56,8 @@ export function PrayerTestimonyDialog({
       await onConfirm({ testimony, imageUrl, videoUrl, videoDurationSeconds });
       setPending(false);
       onOpenChange(false);
-    } catch {
-      setError('Failed to save testimony. Please try again.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save testimony. Please try again.');
       setPending(false);
     }
   }

@@ -21,6 +21,7 @@ vi.mock('@/db/schema', () => ({
   checkIns: { id: 'id', prayerId: 'prayer_id' },
   griefDates: { id: 'id', userId: 'user_id' },
   badges: { id: 'id', userId: 'user_id' },
+  prayerUpdates: { id: 'id', prayerId: 'prayer_id' },
 }));
 
 import { exportUserData } from './export.service';

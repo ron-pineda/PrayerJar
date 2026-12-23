@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
@@ -15,6 +16,9 @@ import type { PublicPrayer } from '@/lib/public-prayer';
 import { CrisisResources, type CrisisContext } from '@/components/crisis-resources';
 import { JarStage } from './jar-stage';
 import { STILL_SENDING, useLeaveGuard } from './use-leave-guard';
+
+/** How the person said they are now. */
+export type LatestUpdate = { content: string; createdAt: string };
 
 type Stage = 'reading' | 'message' | 'done';
 
@@ -34,6 +38,7 @@ function prayedSoFar(count: number, name: string | null): string {
 /** One person at a time: read, pray, then write the prayer down if you want to. */
 export function GuidedPrayer({
   prayer,
+  latestUpdate = null,
   canReceiveMessages,
   onPrayForAnother,
   onSkip,
@@ -42,6 +47,7 @@ export function GuidedPrayer({
   takeFocus = false,
 }: {
   prayer: PublicPrayer;
+  latestUpdate?: LatestUpdate | null;
   /** False when the prayer was posted signed out with no private link: no one could read a message. */
   canReceiveMessages: boolean;
   onPrayForAnother: () => void;
@@ -144,6 +150,15 @@ export function GuidedPrayer({
                 sizes="(max-width: 768px) 100vw, 28rem"
                 className="rounded-2xl object-cover"
               />
+            </div>
+          )}
+
+          {latestUpdate && (
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground" suppressHydrationWarning>
+                {name ?? 'They'} wrote again {formatDistanceToNow(new Date(latestUpdate.createdAt), { addSuffix: true })}
+              </p>
+              <p className="font-words whitespace-pre-wrap break-words text-lg leading-relaxed">{latestUpdate.content}</p>
             </div>
           )}
 

@@ -195,12 +195,13 @@ async function main() {
   log(`Post-state: ${postArr[0].n} rows, max created_at=${postArr[0].max_ts}.`);
   const newest = Math.max(...allSeedRows.map((r) => r.created_at));
   if (Number(postArr[0].max_ts) < newest) throw new Error('The newest migration was not recorded.');
-  // Recorded is not the same as done, so look for the column the new code reads.
-  const column = await client.query(
-    `SELECT 1 FROM information_schema.columns WHERE table_name = 'prayers' AND column_name = 'display_name'`,
+  // Recorded is not the same as done, so look for what the new code reads.
+  const found = await client.query(
+    `SELECT table_name FROM information_schema.columns
+     WHERE (table_name, column_name) IN (('prayers', 'display_name'), ('prayer_updates', 'content'))`,
   );
-  if ((Array.isArray(column) ? column : column.rows).length !== 1) {
-    throw new Error('prayers.display_name is missing. Do not release.');
+  if ((Array.isArray(found) ? found : found.rows).length !== 2) {
+    throw new Error('prayers.display_name or prayer_updates is missing. Do not release.');
   }
   log('OK: the database is ready for the new code.');
 }

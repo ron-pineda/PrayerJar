@@ -16,7 +16,7 @@ vi.mock('@vercel/blob', () => ({ del: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 
 import {
-  deletePrayer, getPublicPrayerById, getTestimonyById, markPrayerAnswered, renewPrayer,
+  deletePrayer, getPublicPrayerById, getTestimonyById, markPrayerAnswered,
 } from '@/services/prayer.service';
 import { accountDeletionStatements, deleteUserAccount } from '@/services/account.service';
 
@@ -172,7 +172,7 @@ describe('deleteUserAccount on real Postgres', () => {
 });
 
 describe('public visibility on real Postgres', () => {
-  it('hides group and moderation-removed prayers and blocks renew/answer', async () => {
+  it('hides group and moderation-removed prayers and blocks answering', async () => {
     const author = await user();
     const g = await group(author, [[author, 'owner', 1]]);
     const inGroup = await prayer(author, { groupId: g });
@@ -184,7 +184,6 @@ describe('public visibility on real Postgres', () => {
     expect(await getPublicPrayerById(inGroup)).toBeNull();
     expect(await getPublicPrayerById(removed)).toBeNull();
     expect((await getPublicPrayerById(kept))?.id).toBe(kept);
-    expect(await renewPrayer(removed, author)).toBeNull();
     expect(await markPrayerAnswered(removed, author)).toBeNull();
     expect((await markPrayerAnswered(kept, author))?.status).toBe('answered');
   });

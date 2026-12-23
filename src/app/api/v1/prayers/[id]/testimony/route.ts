@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
 import { prayers } from '@/db/schema';
+import { checkPublicText } from '@/services/public-text';
 import { getTestimonyById } from '@/services/prayer.service';
 import { eq, and, isNotNull } from 'drizzle-orm';
 import { z } from 'zod';
@@ -46,12 +47,17 @@ export async function PUT(
     );
   }
 
+  const check = await checkPublicText(parsed.data.story, {
+    userId: session.user.id, contentType: 'testimony', sourceRoute: 'api/prayers/testimony', prayerId: id,
+  });
+  if (check.refusal) return NextResponse.json({ error: check.refusal, showHelp: check.showHelp }, { status: 422 });
+
   await db
     .update(prayers)
     .set({ testimonyStory: parsed.data.story })
     .where(eq(prayers.id, id));
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, showHelp: check.showHelp });
 }
 
 export async function GET(

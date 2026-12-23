@@ -1,24 +1,21 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
-import { getPublicPrayerById } from '@/services/prayer.service';
-import { notFound } from 'next/navigation';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { PRAYER_CATEGORIES } from '@/lib/utils';
-import { ShareButtons } from '@/components/share-buttons';
+import { notFound } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { JesusInvitation } from '@/components/jesus-invitation';
 import { ReportPrayer } from '@/components/report-prayer';
-import { PrayForButton } from '@/components/pray-for-button';
-import { CheckInPulse } from '@/components/check-in-pulse';
-import { AdoptPrayerButton } from '@/components/adopt-prayer-button';
-import { PrayerChain } from '@/components/prayer-chain';
-import { getAdoptionCount, isAdopted } from '@/services/adoption.service';
-import { getChainByPrayer } from '@/services/chain.service';
-import { getMessagesForAuthor } from '@/services/interaction.service';
-import { PrayerMessages } from '@/components/prayer-messages';
+import { SharedPrayer } from '@/components/shared-prayer';
+import { YourPrayer } from '@/components/your-prayer';
 import { auth } from '@/lib/auth';
+import { firstName } from '@/lib/first-name';
+import { MAX_LIGHTS } from '@/lib/jar-layout';
+import { hasPrivateLink } from '@/lib/private-link';
+import { toPublicPrayer } from '@/lib/public-prayer';
+import { PRAYER_CATEGORIES } from '@/lib/utils';
+import { getJar } from '@/services/homepage.service';
+import { getMessagesForAuthor } from '@/services/interaction.service';
+import { getPublicPrayerById } from '@/services/prayer.service';
+import { getLatestUpdate, getUpdates } from '@/services/your-prayer.service';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -52,158 +49,60 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function SharedPrayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [prayer, session] = await Promise.all([getPublicPrayerById(id), auth()]);
-  if (!prayer || prayer.status === 'expired') notFound();
+  const [row, session] = await Promise.all([getPublicPrayerById(id), auth()]);
+  if (!row) notFound();
 
   const userId = session?.user?.id;
-  const isOwner = !!userId && userId === prayer.authorId;
-  const [adoptionCount, userAdopted, chain, messages] = await Promise.all([
-    getAdoptionCount(prayer.id),
-    userId ? isAdopted(userId, prayer.id) : Promise.resolve(false),
-    getChainByPrayer(prayer.id),
-    isOwner ? getMessagesForAuthor(userId, prayer.id) : Promise.resolve([]),
-  ]);
-
-  const categoryLabel = PRAYER_CATEGORIES.find((c) => c.value === prayer.category)?.label;
-
-  const backHref = isOwner ? '/my-prayers' : '/browse';
-  const backLabel = isOwner ? 'Back to My Prayers' : 'Back to Browse';
-
-  return (
-    <main className="max-w-lg mx-auto px-4 py-10 space-y-8">
-
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {backLabel}
-      </Link>
-
-      {isOwner ? (
-        <h1 className="text-center text-3xl font-bold leading-tight tracking-tight">
-          {prayer.prayerCount === 0
-            ? 'Your prayer is in the jar'
-            : `${prayer.prayerCount} ${prayer.prayerCount === 1 ? 'person has' : 'people have'} prayed for you`}
-        </h1>
-      ) : (
-      <div className="text-center space-y-2">
-        <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
-          Someone shared a prayer with you
-        </p>
-        <h1 className="text-3xl font-bold leading-tight tracking-tight">
-          Will you pray for {(!prayer.isAnonymous && prayer.displayName) || 'them'}?
-        </h1>
-        <p className="text-muted-foreground text-base">
-          This person asked Prayer Jar to carry their need before God. You can join them right now.
-        </p>
-      </div>
-      )}
-
-      <Card className="border-2">
-        <CardContent className="pt-6 space-y-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            {categoryLabel && <Badge variant="secondary">{categoryLabel}</Badge>}
-            {prayer.isUrgent && <Badge variant="destructive">Urgent</Badge>}
-          </div>
-
-          <p className="text-lg leading-relaxed font-medium">{prayer.content}</p>
-
-          {prayer.imageUrl && (
-            <div className="relative w-full h-56">
-              <Image
-                src={prayer.imageUrl}
-                alt="Prayer photo"
-                fill
-                sizes="(max-width: 768px) 100vw, 42rem"
-                className="object-cover rounded-lg"
-              />
-            </div>
-          )}
-
-          {prayer.suggestedVerse && (
-            <p className="text-sm text-muted-foreground italic border-l-2 border-muted pl-3">
-              {prayer.suggestedVerse}
-            </p>
-          )}
-
-          {!isOwner && (
-            <div className="flex justify-end">
-              <ReportPrayer prayerId={prayer.id} />
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {isOwner && <PrayerMessages messages={messages} />}
-
-      {isOwner ? (
-        <Card className="border-amber-300/60 bg-amber-50/40 dark:bg-amber-950/20 dark:border-amber-700/40">
-          <CardContent className="pt-6 pb-6 space-y-3 text-center">
-            <p className="font-semibold text-foreground">This is your prayer</p>
-            <p className="text-sm text-muted-foreground">
-              Share the link below so others can pray for you.
-            </p>
-            <Button size="sm" variant="outline" render={<Link href="/my-prayers" />}>
-              Manage in My Prayers
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <PrayForButton prayerId={prayer.id} initialCount={prayer.prayerCount} />
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground">Commit to pray for this daily</p>
-            <AdoptPrayerButton
-              prayerId={prayer.id}
-              initialAdopted={userAdopted}
-              initialCount={adoptionCount}
-            />
-          </div>
-
-          <CheckInPulse prayerId={prayer.id} prayerCreatedAt={prayer.createdAt} />
-
-          <PrayerChain prayerId={prayer.id} chainId={chain?.id} />
-        </>
-      )}
-
-      <div className="space-y-3">
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full"
-          render={<Link href="/" />}
-        >
-          Submit Your Own Prayer
-        </Button>
-      </div>
-
-      <div className="border-t pt-6 space-y-3">
-        <ShareButtons
-          url={`/p/${prayer.id}`}
-          text={prayer.isAnonymous ? 'Someone needs your prayer' : 'Please pray for this request'}
-          variant="bar"
+  if (userId && userId === row.authorId) {
+    const [messages, updates] = await Promise.all([getMessagesForAuthor(userId, row.id), getUpdates([row.id])]);
+    return (
+      <main className="mx-auto max-w-xl space-y-10 px-5 py-12">
+        <YourPrayer
+          only
+          prayer={{ ...toPublicPrayer(row), displayName: row.displayName, audioUrl: row.audioUrl, isPublic: true }}
+          updates={updates}
+          messages={messages}
         />
-      </div>
+        <JesusInvitation prayedFor={row.prayerCount > 0} />
+        <Link href="/my-prayers" className="inline-block py-2 text-base underline underline-offset-4">All your prayers</Link>
+      </main>
+    );
+  }
 
-      <div className="rounded-xl bg-muted/50 px-5 py-4 text-sm text-muted-foreground space-y-1">
-        <p className="font-medium text-foreground">What is Prayer Jar?</p>
-        <p>
-          Prayer Jar is a quiet place online where people bring their real burdens — health, family,
-          grief, hope — and ask others to pray. No accounts required to pray. Just you, this moment,
-          and someone who needs to know they are not alone.
-        </p>
-        <Button
-          variant="link"
-          size="sm"
-          className="px-0 h-auto"
-          render={<Link href="/" />}
-        >
-          Learn more at PrayerJar.org
-        </Button>
-      </div>
+  const prayer = toPublicPrayer(row);
 
+  if (prayer.status === 'answered') {
+    return (
+      <main className="mx-auto max-w-xl space-y-8 px-5 py-12">
+        <h1 className="text-balance break-words text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
+          {prayer.displayName ? `${prayer.displayName}'s prayer was answered` : 'This prayer was answered'}
+        </h1>
+        <blockquote className="font-words whitespace-pre-wrap break-words text-2xl leading-relaxed">{prayer.content}</blockquote>
+        {prayer.testimony && (
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">How it was answered</p>
+            <p className="font-words whitespace-pre-wrap break-words text-lg leading-relaxed">{prayer.testimony}</p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Button size="lg" className="h-12 px-6 text-base" render={<Link href="/pray" />}>Pray for someone</Button>
+          <Link href="/praise-wall" className="py-3 text-base underline underline-offset-4">More answered prayers</Link>
+        </div>
+        <ReportPrayer prayerId={prayer.id} />
+      </main>
+    );
+  }
+
+  const [jar, update] = await Promise.all([getJar(MAX_LIGHTS), getLatestUpdate(prayer.id)]);
+  return (
+    <main>
+      <SharedPrayer
+        prayer={prayer}
+        latestUpdate={update && { content: update.content, createdAt: update.createdAt.toISOString() }}
+        canReceiveMessages={row.authorId !== null || hasPrivateLink(row.id)}
+        lights={jar.lights}
+        signAs={firstName(session?.user?.name)}
+      />
     </main>
   );
 }

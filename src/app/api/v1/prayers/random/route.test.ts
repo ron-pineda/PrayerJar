@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const h = vi.hoisted(() => ({ auth: vi.fn(), random: vi.fn(), prayed: vi.fn() }));
+const h = vi.hoisted(() => ({ auth: vi.fn(), random: vi.fn(), prayed: vi.fn(), update: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth: h.auth }));
 vi.mock('@/services/prayer.service', () => ({ getRandomPrayer: h.random, hasPrayedForOthers: h.prayed }));
+
+vi.mock('@/services/your-prayer.service', () => ({ getLatestUpdate: h.update }));
 
 import { GET } from './route';
 
@@ -41,6 +43,13 @@ describe('GET /api/v1/prayers/random says why nothing was found (pj-s28-24)', ()
     const body = await get();
     expect(body.canReceiveMessages).toBe(expected);
     expect(JSON.stringify(body)).not.toContain('author-1');
+  });
+
+  it('sends the newest update with the prayer', async () => {
+    h.auth.mockResolvedValue(null);
+    h.random.mockResolvedValue({ id: 'p1', authorId: null });
+    h.update.mockResolvedValue({ id: 'x', prayerId: 'p1', content: 'Better today', createdAt: new Date(0) });
+    expect((await get()).latestUpdate).toEqual({ content: 'Better today', createdAt: '1970-01-01T00:00:00.000Z' });
   });
 
   it('skips prayers this visitor has just prayed for, ignoring anything that is not an id', async () => {

@@ -253,6 +253,13 @@
       "when": 1798054000000,
       "tag": "0034_prayer_display_name",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798055000000,
+      "tag": "0035_prayer_updates",
+      "breakpoints": true
     }
   ]
 }

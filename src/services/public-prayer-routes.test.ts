@@ -15,8 +15,8 @@ vi.mock('@/services/prayer.service', () => ({
   getRandomPrayer: vi.fn(),
   searchPrayers: vi.fn(),
   markPrayerAnswered: vi.fn(),
-  renewPrayer: vi.fn(),
 }));
+vi.mock('@/services/your-prayer.service', () => ({ getLatestUpdate: vi.fn().mockResolvedValue(null), getUpdates: vi.fn() }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn().mockResolvedValue(null) }));
 // Routes must read through the services; any direct query would hit this.
 vi.mock('@/db', () => ({ db: { select: vi.fn(() => { throw new Error('direct db read'); }) } }));

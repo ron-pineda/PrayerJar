@@ -7409,10 +7409,11 @@
     "notes": [
       "[QA, 2026-12-22] Ron hit \"Something went wrong\" posting a prayer on live.",
       "[Ron, 2026-12-22] Live log confirms cause: AI Gateway 403 RestrictedModelsError, free tier has no access to anthropic/claude-haiku-4.5. Needs gateway credit.",
-      "[Ron, 2026-12-22] Live test: signed-in post succeeded and the AI labelled it Health."
+      "[Ron, 2026-12-22] Live test: signed-in post succeeded and the AI labelled it Health.",
+      "2026-12-23: a written prayer was sent on the live site and reached the author. Messages are held when the AI check is down, so the gateway works in production."
     ],
     "created_at": "2026-12-22",
-    "last_touched": "2026-12-23T05:11:04.672Z",
+    "last_touched": "2026-12-23T19:47:24.123Z",
     "blockers": []
   },
   {
@@ -7640,6 +7641,82 @@
     ],
     "created_at": "2026-12-23T19:30:59.763Z",
     "last_touched": "2026-12-23T19:38:03.031Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-my-prayers",
+    "sprint": "29",
+    "title": "My Prayers, the single prayer page and private links read like letters",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Design: docs/superpowers/specs/2026-12-23-v1-look-and-home-design.md",
+    "notes": [
+      "2026-12-23: 812 unit and 20 database tests pass, build OK, browser walk passed signed in and signed out on the QA copy.",
+      "2026-12-23: Reviewer approved after two rounds of fixes. 819 unit and 21 database tests pass. Waiting for Ron to approve the page, then migrate and push."
+    ],
+    "created_at": "2026-12-23T19:47:24.123Z",
+    "last_touched": "2026-12-23T20:03:53.054Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-updates",
+    "sprint": "29",
+    "title": "Share how you are now (migration 0035), and answers from a private link",
+    "status": "done",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "Design: docs/superpowers/specs/2026-12-23-v1-look-and-home-design.md",
+    "notes": [
+      "2026-12-23: 812 unit and 20 database tests pass, build OK, browser walk passed signed in and signed out on the QA copy.",
+      "2026-12-23: Reviewer approved after two rounds of fixes. 819 unit and 21 database tests pass. Waiting for Ron to approve the page, then migrate and push."
+    ],
+    "created_at": "2026-12-23T19:47:24.123Z",
+    "last_touched": "2026-12-23T20:03:53.054Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-invitation",
+    "sprint": "29",
+    "title": "Gentle invitation to Jesus after someone has been prayed for",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Design: docs/superpowers/specs/2026-12-23-v1-look-and-home-design.md",
+    "notes": [
+      "2026-12-23: 812 unit and 20 database tests pass, build OK, browser walk passed signed in and signed out on the QA copy.",
+      "2026-12-23: Reviewer approved after two rounds of fixes. 819 unit and 21 database tests pass. Waiting for Ron to approve the page, then migrate and push."
+    ],
+    "created_at": "2026-12-23T19:47:24.123Z",
+    "last_touched": "2026-12-23T20:03:53.054Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-group-delete-privacy",
+    "sprint": "29",
+    "title": "Deleting a group made its private prayers public",
+    "status": "done",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "deleteGroup cleared group_id, which made group-only prayers public. They are now taken down first and stay down; the unused renew and PATCH answer routes are removed.",
+    "notes": [
+      "2026-12-23: fixed, tested on the QA copy, Reviewer approved."
+    ],
+    "created_at": "2026-12-23T20:03:53.054Z",
+    "last_touched": "2026-12-23T20:03:53.054Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-group-delete-check",
+    "sprint": "29",
+    "title": "Check production for groups deleted before the privacy fix",
+    "status": "proposed",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "Prayers from groups deleted earlier may be public. group_id is gone, so they cannot be identified for certain. Needs Ron to agree how to check.",
+    "notes": [],
+    "created_at": "2026-12-23T20:03:53.054Z",
+    "last_touched": "2026-12-23T20:03:53.054Z",
     "blockers": []
   }
 ]

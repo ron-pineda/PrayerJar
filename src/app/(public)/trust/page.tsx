@@ -80,8 +80,8 @@ export default function TrustPage() {
               are in control of that transition.
             </p>
             <p>
-              If you do nothing, prayer requests automatically expire after 30 days and are
-              removed from the public feed. You do not need to remember to take it down.
+              If you do nothing, your prayer stays where people can read it. You can delete it
+              any time, from My Prayers or with the private link you were given.
             </p>
             <p>
               To delete your account and all associated data, go to{' '}

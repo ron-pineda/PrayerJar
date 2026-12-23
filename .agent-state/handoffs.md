@@ -442,3 +442,5 @@
 [2026-12-23T18:46:03.130Z] Reviewer → Ron: new Home, 3D jar and private links approved; ready to push once Ron has seen them.
 [2026-12-23T19:30:59.763Z] Frontend/Backend/Database → Reviewer: pj-s29-pray, pj-s29-names, pj-s29-migrate-runs — new Pray page, optional names, migration script fix.
 [2026-12-23T19:38:03.031Z] Reviewer → Ron: pj-s29-pray, pj-s29-names, pj-s29-migrate-runs approved. Run scripts/migrate-deploy.mjs on production before pushing.
+[2026-12-23T19:55:36.307Z] Frontend/Backend/Database → Reviewer: pj-s29-my-prayers, pj-s29-updates, pj-s29-invitation — My Prayers, updates (migration 0035) and the invitation to Jesus.
+[2026-12-23T20:03:53.054Z] Reviewer → Ron: pj-s29-my-prayers, pj-s29-updates, pj-s29-invitation, pj-s29-group-delete-privacy approved. Run scripts/migrate-deploy.mjs on production before pushing.

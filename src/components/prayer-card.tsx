@@ -18,6 +18,7 @@ import dynamic from 'next/dynamic';
 import { ExpandableText } from './expandable-text';
 import { AdoptPrayerButton } from './adopt-prayer-button';
 import { PrayerCardMenu } from './prayer-card-menu';
+import { CrisisResources, type CrisisContext } from './crisis-resources';
 import { PrayerMessages } from './prayer-messages';
 import type { AuthorMessage } from '@/services/interaction.service';
 
@@ -71,6 +72,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
   const [copied, setCopied] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [testimonyDialogOpen, setTestimonyDialogOpen] = useState(false);
+  const [help, setHelp] = useState<CrisisContext | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const prevCountRef = useRef(prayer.prayerCount);
@@ -255,6 +257,8 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
           </>
         )}
 
+        <CrisisResources context={help} onClose={() => setHelp(null)} />
+
         {/* Dialogs — own prayer only */}
         {isOwnPrayer && (
           <>
@@ -265,7 +269,8 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
                 isUrgent: prayer.isUrgent ?? false,
                 displayName: (!prayer.isAnonymous && prayer.displayName) || '',
               }}
-              open={editDialogOpen}
+              // Hidden, not closed, while help is showing: their words stay.
+              open={!help}
               onOpenChange={setEditDialogOpen}
               onSave={async (data) => {
                 const fd = new FormData();
@@ -274,6 +279,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
                 fd.set('isUrgent', String(data.urgent));
                 fd.set('displayName', data.displayName);
                 const result = await updatePrayerAction(fd);
+                if (result.showHelp) setHelp('not-shared');
                 if (!result.success) throw new Error(result.error);
               }}
             />
@@ -281,7 +287,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
             {testimonyDialogOpen && (
             <PrayerTestimonyDialog
               prayerId={prayer.id}
-              open={testimonyDialogOpen}
+              open={!help}
               onOpenChange={setTestimonyDialogOpen}
               onConfirm={async (data) => {
                 const fd = new FormData();
@@ -295,6 +301,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
                   }
                 }
                 const result = await markAnsweredAction(fd);
+                if (result.showHelp) setHelp(result.success ? 'shared' : 'not-shared');
                 if (!result.success) throw new Error(result.error);
                 setLocalStatus('answered');
                 setShowCelebration(true);

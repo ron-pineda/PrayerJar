@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { getPendingReports } from '@/services/moderation.service';
 import { getPrayerById } from '@/services/prayer.service';
 import { getReportedMessage } from '@/services/interaction.service';
+import { getUpdates } from '@/services/your-prayer.service';
 import { redirect } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -20,6 +21,7 @@ export default async function AdminQueuePage() {
     reports.map(async (report) => ({
       report,
       prayer: report.prayerId ? await getPrayerById(report.prayerId) : null,
+      updates: report.prayerId ? await getUpdates([report.prayerId]) : [],
       message: report.interactionId ? await getReportedMessage(report.interactionId) : null,
     }))
   );
@@ -33,7 +35,7 @@ export default async function AdminQueuePage() {
         <p className="text-muted-foreground text-center py-12">Queue is clear!</p>
       ) : (
         <div className="space-y-4">
-          {reportsWithContent.map(({ report, prayer, message }) => (
+          {reportsWithContent.map(({ report, prayer, updates, message }) => (
             <Card key={report.id}>
               <CardHeader>
                 <p className="text-sm font-medium">Reason: {report.reason}</p>
@@ -42,6 +44,15 @@ export default async function AdminQueuePage() {
                 {prayer && (
                   <p className="text-sm bg-muted p-3 rounded">{prayer.content}</p>
                 )}
+                {prayer?.testimony && (
+                  <p className="text-sm bg-muted p-3 rounded">How it was answered: {prayer.testimony}</p>
+                )}
+                {prayer?.testimonyStory && (
+                  <p className="text-sm bg-muted p-3 rounded">Story: {prayer.testimonyStory}</p>
+                )}
+                {updates.map((update) => (
+                  <p key={update.id} className="text-sm bg-muted p-3 rounded">Update: {update.content}</p>
+                ))}
                 {message && (
                   <p className="text-sm bg-muted p-3 rounded">Message: {message}</p>
                 )}

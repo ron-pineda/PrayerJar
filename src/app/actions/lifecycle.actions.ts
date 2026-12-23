@@ -2,8 +2,9 @@
 
 import { auth } from '@/lib/auth';
 import { readDisplayName, textToCheck } from '@/lib/display-name';
-import { markPrayerAnswered, renewPrayer, deletePrayer, updatePrayer } from '@/services/prayer.service';
+import { markPrayerAnswered, deletePrayer, updatePrayer } from '@/services/prayer.service';
 import { moderateContent } from '@/services/ai.service';
+import { checkPublicText } from '@/services/public-text';
 import { logModerationRejection } from '@/services/moderation-log.service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -16,13 +17,10 @@ const answeredSchema = z.object({
   videoDurationSeconds: z.coerce.number().int().min(0).nullable().optional(),
 });
 
-const renewSchema = z.object({
-  prayerId: z.string().uuid(),
-});
-
+/** `showHelp`: their words made the automatic check worry about them. */
 export type LifecycleResult =
-  | { success: true }
-  | { success: false; error: string };
+  | { success: true; showHelp?: boolean }
+  | { success: false; error: string; showHelp?: boolean };
 
 export async function markAnsweredAction(formData: FormData): Promise<LifecycleResult> {
   const session = await auth();
@@ -42,44 +40,37 @@ export async function markAnsweredAction(formData: FormData): Promise<LifecycleR
     return { success: false, error: parsed.error.issues[0].message };
   }
 
-  const updated = await markPrayerAnswered(
-    parsed.data.prayerId,
-    session.user.id,
-    parsed.data.testimony,
-    parsed.data.imageUrl ?? undefined,
-    parsed.data.videoUrl ?? undefined,
-    parsed.data.videoDurationSeconds ?? undefined
-  );
+  let showHelp = false;
+  if (parsed.data.testimony) {
+    const check = await checkPublicText(parsed.data.testimony, {
+      userId: session.user.id, contentType: 'testimony', sourceRoute: 'actions/lifecycle.markAnswered', prayerId: parsed.data.prayerId,
+    });
+    showHelp = check.showHelp;
+    if (check.refusal) return { success: false, error: check.refusal, showHelp };
+  }
+
+  let updated: boolean;
+  try {
+    updated = Boolean(await markPrayerAnswered(
+      parsed.data.prayerId,
+      session.user.id,
+      parsed.data.testimony,
+      parsed.data.imageUrl ?? undefined,
+      parsed.data.videoUrl ?? undefined,
+      parsed.data.videoDurationSeconds ?? undefined
+    ));
+  } catch (err) {
+    console.error('[markAnsweredAction] save failed:', err);
+    return { success: false, error: 'Something went wrong. Please try again.', showHelp };
+  }
 
   if (!updated) {
-    return { success: false, error: 'Prayer not found or you do not own it.' };
+    return { success: false, error: 'Prayer not found or you do not own it.', showHelp };
   }
 
   revalidatePath('/my-prayers');
   revalidatePath('/praise-wall');
-  return { success: true };
-}
-
-export async function renewPrayerAction(formData: FormData): Promise<LifecycleResult> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return { success: false, error: 'You must be signed in.' };
-  }
-
-  const parsed = renewSchema.safeParse({ prayerId: formData.get('prayerId') });
-
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0].message };
-  }
-
-  const updated = await renewPrayer(parsed.data.prayerId, session.user.id);
-
-  if (!updated) {
-    return { success: false, error: 'Prayer not found or you do not own it.' };
-  }
-
-  revalidatePath('/my-prayers');
-  return { success: true };
+  return { success: true, showHelp };
 }
 
 export async function updatePrayerAction(formData: FormData): Promise<LifecycleResult> {
@@ -112,6 +103,7 @@ export async function updatePrayerAction(formData: FormData): Promise<LifecycleR
     }).catch(() => {});
     return {
       success: false,
+      showHelp: true,
       error:
         "Your change wasn't saved. If you are in crisis, please reach someone now: call or text 988 in the US, or visit findahelpline.com.",
     };

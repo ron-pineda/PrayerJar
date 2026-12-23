@@ -2,11 +2,9 @@
  * Regression guard for pj-s28-10.
  *
  * "Remove Content" in the admin report queue (rejectContent) sets the prayer
- * to status 'expired', the same status an ordinary expiry produces. renewPrayer
- * only refused answered prayers, so an author could renew moderated content
- * straight back onto the wall (PATCH /api/v1/prayers/[id] {action:'renew'} or
- * renewPrayerAction). markPrayerAnswered had no guard either, so answering a
- * removed prayer put it on the praise wall.
+ * to status 'expired', the same status an ordinary expiry produces.
+ * markPrayerAnswered had no guard, so answering a removed prayer put it on the
+ * praise wall. (Renewing had the same hole and has since been removed.)
  *
  * The marker is the report row: 'reviewed' now means "content removed" only,
  * and the keep-content outcome writes 'dismissed'. These tests pin both sides:
@@ -27,7 +25,7 @@ vi.mock('@/services/ai.service', () => ({
   moderateContent: vi.fn(),
 }));
 
-import { renewPrayer, markPrayerAnswered } from './prayer.service';
+import { markPrayerAnswered } from './prayer.service';
 import { approveReport, rejectContent, dismissReport } from './moderation.service';
 import { db } from '@/db';
 
@@ -69,35 +67,6 @@ function expectModerationGuard(cond: SQL) {
     /not exists \(select 1 from "reports" where "reports"\."prayer_id" = "prayers"\."id" and "reports"\."status" = 'reviewed'\)/
   );
 }
-
-describe('renewPrayer refuses prayers removed by moderation (pj-s28-10)', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('excludes any prayer with a removal (reviewed) report', async () => {
-    installUpdateMock([]);
-
-    await expect(renewPrayer('moderated-1', 'author-1')).resolves.toBeNull();
-
-    expect(updates).toHaveLength(1);
-    expect(updates[0].table).toBe('prayers');
-    expectModerationGuard(updates[0].where);
-  });
-
-  it('still renews an ordinary expired prayer: only answered and moderated rows are excluded', async () => {
-    installUpdateMock([{ id: 'expired-1', status: 'active' }]);
-
-    const result = await renewPrayer('expired-1', 'author-1');
-
-    expect(result).toEqual({ id: 'expired-1', status: 'active' });
-    expect(updates[0].set.status).toBe('active');
-    const { sql: sqlText, params } = rendered(updates[0].where);
-    // The status filter is `<> 'answered'`, so status 'expired' is renewable.
-    expect(sqlText).toContain('"prayers"."status" <> $');
-    expect(params).toContain('answered');
-    expect(params).not.toContain('expired');
-    expect(sqlText).not.toMatch(/"prayers"\."status" = /);
-  });
-});
 
 describe('markPrayerAnswered refuses prayers removed by moderation (pj-s28-10)', () => {
   beforeEach(() => vi.clearAllMocks());

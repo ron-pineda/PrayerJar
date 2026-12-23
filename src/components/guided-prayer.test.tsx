@@ -54,6 +54,11 @@ describe('GuidedPrayer', () => {
     ask.mockRestore();
   });
 
+  it('shows how they are now, when they have said', () => {
+    render(<GuidedPrayer prayer={prayer} latestUpdate={{ content: 'She is out of surgery', createdAt: new Date().toISOString() }} canReceiveMessages onPrayForAnother={vi.fn()} lights={[0]} signAs={null} />);
+    expect(screen.getByText('She is out of surgery')).toBeTruthy();
+  });
+
   it('says "someone" when no name was given', async () => {
     render(<GuidedPrayer prayer={{ ...prayer, displayName: null }} canReceiveMessages onPrayForAnother={vi.fn()} lights={[0]} signAs={null} />);
     expect(screen.getByRole('heading', { name: 'Pray for someone' })).toBeTruthy();

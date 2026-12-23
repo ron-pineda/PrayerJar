@@ -1,10 +1,16 @@
+import { useEffect } from 'react';
+import { keepQuiet } from '@/lib/invitation';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
 /** Why help is showing: they asked, or the automatic check was concerned. */
-export type CrisisContext = 'asked' | 'posted' | 'not-posted' | 'message-not-sent';
+export type CrisisContext = 'asked' | 'posted' | 'shared' | 'not-posted' | 'not-shared' | 'message-not-sent';
 
 export function CrisisResources({ context, onClose }: { context: CrisisContext | null; onClose: () => void }) {
+  useEffect(() => {
+    if (context) keepQuiet();
+  }, [context]);
+
   return (
     <Dialog open={context !== null} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
@@ -129,10 +135,19 @@ export function CrisisResources({ context, onClose }: { context: CrisisContext |
           {context === 'posted' && (
             <p>Your prayer is in the jar. Some of your words made us concerned for you, so we wanted you to see this first.</p>
           )}
+          {context === 'shared' && (
+            <p>Your words were shared. Some of them made us concerned for you, so we wanted you to see this first.</p>
+          )}
           {context === 'not-posted' && (
             <p>
               Your prayer was not posted. An automatic check thought you might be in danger, and we want
               you to reach someone who can help right now. Your words are still here when you close this.
+            </p>
+          )}
+          {context === 'not-shared' && (
+            <p>
+              Your words were not shared. An automatic check thought you might be in danger, and we want
+              you to reach someone who can help right now. What you wrote is still here when you close this.
             </p>
           )}
           {context === 'message-not-sent' && (

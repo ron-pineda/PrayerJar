@@ -32,6 +32,7 @@ import { db } from '@/db';
 
 const dbMock = db as unknown as Record<string, unknown>;
 const dialect = new PgDialect();
+const ID = '0b0e3c1e-7f3a-4c0e-9a57-3f1a7c1d2e3f';
 let whereClauses: SQL[] = [];
 
 function installDbMock(rows: unknown[]) {
@@ -53,18 +54,26 @@ function rendered(cond: SQL) {
   return dialect.sqlToQuery(cond).sql.replace(/\s+/g, ' ');
 }
 
+describe('a mistyped link is simply not found', () => {
+  it.each([['prayer', getPublicPrayerById], ['answered story', getTestimonyById]])('%s', async (_name, read) => {
+    installDbMock([{ id: 'p1' }]);
+    expect(await read('not-an-id')).toBeNull();
+    expect(dbMock.select).not.toHaveBeenCalled(); // Postgres would refuse it with an error
+  });
+});
+
 describe('public single-prayer reads exclude group prayers (pj-s28-14)', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('getPublicPrayerById requires group_id is null', async () => {
     installDbMock([]);
-    await expect(getPublicPrayerById('p1')).resolves.toBeNull();
+    await expect(getPublicPrayerById(ID)).resolves.toBeNull();
     expect(rendered(whereClauses[0])).toContain('"prayers"."group_id" is null');
   });
 
   it('getTestimonyById requires group_id is null', async () => {
     installDbMock([]);
-    await expect(getTestimonyById('p1')).resolves.toBeNull();
+    await expect(getTestimonyById(ID)).resolves.toBeNull();
     expect(rendered(whereClauses[0])).toContain('"prayers"."group_id" is null');
   });
 
@@ -94,7 +103,7 @@ describe('public reads hide content removed by moderation (pj-s28-15)', () => {
 
   it('getPublicPrayerById: status active/answered, no group, no removal report', async () => {
     installDbMock([]);
-    await getPublicPrayerById('p1');
+    await getPublicPrayerById(ID);
     const { sql, params } = dialect.sqlToQuery(whereClauses[0]);
     const text = sql.replace(/\s+/g, ' ');
     expect(text).toMatch(/"prayers"\."status" in \(\$\d+, \$\d+\)/);
@@ -106,7 +115,7 @@ describe('public reads hide content removed by moderation (pj-s28-15)', () => {
 
   it('getTestimonyById: requires status answered, not just answeredAt, and no removal report', async () => {
     installDbMock([]);
-    await getTestimonyById('p1');
+    await getTestimonyById(ID);
     const { sql, params } = dialect.sqlToQuery(whereClauses[0]);
     const text = sql.replace(/\s+/g, ' ');
     expect(text).toMatch(/"prayers"\."status" = \$\d+/);
@@ -164,7 +173,7 @@ describe('testimony respects isAnonymous (pj-s28-17)', () => {
 
   it('anonymous prayer: no author, and the users table is never queried', async () => {
     installDbMock([{ ...fullRow, isAnonymous: true }]);
-    const data = await getTestimonyById('p1');
+    const data = await getTestimonyById(ID);
     expect(data).not.toBeNull();
     expect(data!.author).toBeNull();
     // One select (the testimony); no second select against users.
@@ -173,26 +182,26 @@ describe('testimony respects isAnonymous (pj-s28-17)', () => {
 
   it('no name given: the name on their account is never used', async () => {
     installDbMock([{ ...fullRow, isAnonymous: false, displayName: null }]);
-    const data = await getTestimonyById('p1');
+    const data = await getTestimonyById(ID);
     expect(data!.author).toBeNull();
     expect(dbMock.select).toHaveBeenCalledTimes(1);
   });
 
   it('shows the nickname they chose, never the name on their account', async () => {
     installDbMock([{ ...fullRow, isAnonymous: false, displayName: 'Hopeful' }]);
-    const data = await getTestimonyById('p1');
+    const data = await getTestimonyById(ID);
     expect(data!.author?.name).toBe('Hopeful');
     expect(JSON.stringify(data!.author)).not.toContain('Ruth');
   });
 
   it('keeps the nickname to itself if they are now anonymous', async () => {
     installDbMock([{ ...fullRow, isAnonymous: true, displayName: 'Hopeful' }]);
-    expect(JSON.stringify(await getTestimonyById('p1'))).not.toContain('Hopeful');
+    expect(JSON.stringify(await getTestimonyById(ID))).not.toContain('Hopeful');
   });
 
   it('never returns authorId', async () => {
     installDbMock([{ ...fullRow, isAnonymous: false }]);
-    const data = await getTestimonyById('p1');
+    const data = await getTestimonyById(ID);
     expect(data).not.toBeNull();
     // Never even asked for: the mock returns every column, so look at the request.
     const asked = vi.mocked(dbMock.select as ReturnType<typeof vi.fn>).mock.calls[0][0];

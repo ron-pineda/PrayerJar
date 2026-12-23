@@ -6,6 +6,7 @@ import {
   checkIns,
   griefDates,
   badges,
+  prayerUpdates,
 } from '@/db/schema';
 import type {
   Prayer,
@@ -13,6 +14,7 @@ import type {
   CheckIn,
   GriefDate,
   Badge,
+  PrayerUpdate,
 } from '@/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 
@@ -24,6 +26,7 @@ export type UserDataExport = {
   checkIns: CheckIn[];
   griefDates: GriefDate[];
   badges: Badge[];
+  prayerUpdates: PrayerUpdate[];
 };
 
 export async function exportUserData(userId: string): Promise<UserDataExport> {
@@ -64,6 +67,11 @@ export async function exportUserData(userId: string): Promise<UserDataExport> {
     .from(badges)
     .where(eq(badges.userId, userId));
 
+  const updates: PrayerUpdate[] =
+    prayerIds.length > 0
+      ? await db.select().from(prayerUpdates).where(inArray(prayerUpdates.prayerId, prayerIds))
+      : [];
+
   return {
     exportedAt: new Date().toISOString(),
     user,
@@ -72,5 +80,6 @@ export async function exportUserData(userId: string): Promise<UserDataExport> {
     checkIns: userCheckIns,
     griefDates: userGriefDates,
     badges: userBadges,
+    prayerUpdates: updates,
   };
 }

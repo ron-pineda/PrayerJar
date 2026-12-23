@@ -24,7 +24,7 @@ export async function getPendingReports() {
  * Content)" here and plain "Dismiss", land on `'dismissed'`. The admin_actions
  * row still records which button was used.
  *
- * `renewPrayer` and `markPrayerAnswered` refuse any prayer with a `'reviewed'`
+ * `markPrayerAnswered` and `answerPrayer` refuse any prayer with a `'reviewed'`
  * report, so an author cannot put moderated content back on a wall. Do not
  * write `'reviewed'` anywhere else without revisiting those guards.
  *

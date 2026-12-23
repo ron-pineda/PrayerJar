@@ -17,8 +17,10 @@ describe('what the deploy script may record without running (pj-s28-20)', () => 
     expect(rowsToSeed(rows, at('0031')).map((r: { tag: string }) => r.tag)).toEqual(['0032_church_admin_drip', '0033_user_signup_attribution']);
   });
 
-  it('has the name column waiting to run, later than everything before it', () => {
-    expect(rows.at(-1)!.tag).toBe('0034_prayer_display_name');
-    expect(rows.at(-1)!.created_at).toBeGreaterThan(at('0033'));
+  it('has every newer change waiting to run, each later than the one before and none in the future', () => {
+    const newer = rows.filter((r) => r.created_at > at('0033'));
+    expect(newer.map((r) => r.tag)).toEqual(['0034_prayer_display_name', '0035_prayer_updates']);
+    expect(newer[1].created_at).toBeGreaterThan(newer[0].created_at);
+    expect(newer[1].created_at).toBeLessThan(Date.now());
   });
 });

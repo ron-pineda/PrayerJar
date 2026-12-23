@@ -33,7 +33,7 @@ import {
   shouldStampAttribution,
 } from '@/lib/attribution';
 
-const PROTECTED_PREFIXES = ['/my-prayers', '/journal', '/notifications', '/settings', '/badges'];
+const PROTECTED_PREFIXES = ['/journal', '/notifications', '/settings', '/badges'];
 const ADMIN_PREFIXES = ['/admin'];
 
 /** Matches  <sub>.prayerjar.org  (case-insensitive, 1-32 chars). */

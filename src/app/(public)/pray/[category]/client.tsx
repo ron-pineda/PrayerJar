@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GuidedPrayer } from '@/components/guided-prayer';
+import { GuidedPrayer, type LatestUpdate } from '@/components/guided-prayer';
 import { CategoryPicker } from '@/components/category-picker';
 import { PrayerDialog } from '@/components/prayer-dialog';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import type { PublicPrayer } from '@/lib/public-prayer';
 
 /** Why there is no prayer to show. Only 'all-prayed' may thank the person (pj-s28-24). */
 type NoPrayer = 'all-prayed' | 'empty' | 'error';
-type Found = PublicPrayer & { canReceiveMessages: boolean };
+type Found = PublicPrayer & { canReceiveMessages: boolean; latestUpdate: LatestUpdate | null };
 
 async function fetchRandomPrayer(category: string, urgent: string | undefined, seen: string[]): Promise<Found | NoPrayer> {
   const params = new URLSearchParams({ category });
@@ -19,7 +19,7 @@ async function fetchRandomPrayer(category: string, urgent: string | undefined, s
   const res = await fetch(`/api/v1/prayers/random?${params.toString()}`, { cache: 'no-store' });
   if (!res.ok) return 'error';
   const data = await res.json();
-  if (data.prayer) return { ...data.prayer, canReceiveMessages: data.canReceiveMessages === true };
+  if (data.prayer) return { ...data.prayer, canReceiveMessages: data.canReceiveMessages === true, latestUpdate: data.latestUpdate ?? null };
   return data.reason === 'all-prayed' ? 'all-prayed' : 'empty';
 }
 
@@ -160,6 +160,7 @@ export default function PrayByCategoryClient({
       <GuidedPrayer
         key={turn}
         prayer={prayer}
+        latestUpdate={prayer.latestUpdate}
         canReceiveMessages={prayer.canReceiveMessages}
         onPrayForAnother={prayForAnother}
         onSkip={skip}

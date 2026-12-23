@@ -1,102 +1,71 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { JesusInvitation } from '@/components/jesus-invitation';
+import { YourPrayer } from '@/components/your-prayer';
 import { auth } from '@/lib/auth';
-import { getPrayersByAuthor } from '@/services/prayer.service';
 import { getMessagesForAuthor } from '@/services/interaction.service';
-import { PrayerCard } from '@/components/prayer-card';
-import { redirect } from 'next/navigation';
-import { PrayerDialog } from '@/components/prayer-dialog';
-import { Heart } from 'lucide-react';
-import { EmptyState } from '@/components/empty-state';
-import { db } from '@/db';
-import { users } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { getPrayersByAuthor } from '@/services/prayer.service';
+import { getUpdates } from '@/services/your-prayer.service';
 
-export const metadata = { title: 'My Prayers | The Prayer Jar' };
+export const metadata: Metadata = { title: 'My Prayers | The Prayer Jar', robots: { index: false, follow: false } };
+
+const PAGE = 'mx-auto max-w-xl px-5 py-12';
+const TITLE = 'text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl';
 
 export default async function MyPrayersPage() {
   const session = await auth();
-  if (!session?.user?.id) {
-    redirect('/sign-in');
+  const userId = session?.user?.id;
+
+  if (!userId) {
+    return (
+      <main className={`${PAGE} space-y-5`}>
+        <h1 className={TITLE}>My prayers</h1>
+        <p className="text-lg leading-relaxed">
+          If you shared without an account, open the private link you saved. It is the only way back to that prayer.
+        </p>
+        <p className="text-lg leading-relaxed">If you have an account, sign in to see what people prayed for you.</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Button size="lg" className="h-12 px-6 text-base" render={<Link href="/sign-in?callbackUrl=%2Fmy-prayers" />}>Sign in</Button>
+          <Link href="/#share" className="py-3 text-base underline underline-offset-4">Share a prayer</Link>
+        </div>
+      </main>
+    );
   }
 
-  const [prayers, messages, userRecord] = await Promise.all([
-    getPrayersByAuthor(session.user.id),
-    getMessagesForAuthor(session.user.id),
-    db.select({ activityLevel: users.activityLevel }).from(users).where(eq(users.id, session.user.id)).then((r) => r[0]),
-  ]);
+  const [prayers, messages] = await Promise.all([getPrayersByAuthor(userId), getMessagesForAuthor(userId)]);
+  const updates = await getUpdates(prayers.map((p) => p.id));
 
-  const messagesFor = (prayerId: string) => messages.filter((m) => m.prayerId === prayerId);
-  const active = prayers.filter((p) => p.status === 'active');
-  const answered = prayers.filter((p) => p.status === 'answered');
-  const expired = prayers.filter((p) => p.status === 'expired');
+  if (prayers.length === 0) {
+    return (
+      <main className={`${PAGE} space-y-5`}>
+        <h1 className={TITLE}>My prayers</h1>
+        <p className="text-lg leading-relaxed">
+          Nothing here yet. When you share a prayer, you&apos;ll see here how many people prayed and what they wrote to you.
+        </p>
+        <Button size="lg" className="h-12 px-6 text-base" render={<Link href="/#share" />}>Share a prayer</Button>
+      </main>
+    );
+  }
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-12">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-3xl font-bold tracking-tight">My Prayers</h1>
-            {userRecord?.activityLevel === 'power' && (
-              <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                Faithful Intercessor
-              </span>
-            )}
-          </div>
-          <p className="text-muted-foreground">
-            Your prayer requests and testimonies.
-          </p>
-        </div>
-        <PrayerDialog />
+    <main className={`${PAGE} space-y-12`}>
+      <h1 className={TITLE}>My prayers</h1>
+      <div className="space-y-14 [&>*+*]:border-t [&>*+*]:pt-14">
+        {prayers.map((prayer) => (
+          <YourPrayer
+            key={prayer.id}
+            prayer={{
+              id: prayer.id, content: prayer.content, displayName: prayer.displayName, isAnonymous: prayer.isAnonymous,
+              isUrgent: prayer.isUrgent, prayerCount: prayer.prayerCount, status: prayer.status, createdAt: prayer.createdAt,
+              imageUrl: prayer.imageUrl, audioUrl: prayer.audioUrl, testimony: prayer.testimony, isPublic: prayer.isPublic, inGroup: prayer.groupId !== null,
+            }}
+            updates={updates.filter((u) => u.prayerId === prayer.id)}
+            messages={messages.filter((m) => m.prayerId === prayer.id)}
+          />
+        ))}
       </div>
-
-      {prayers.length === 0 ? (
-        <EmptyState
-          icon={<Heart size={24} />}
-          title="No prayers yet"
-          description="Add your first request — real people will pray for it by name."
-          action={<PrayerDialog />}
-        />
-      ) : (
-        <div className="space-y-10">
-          {active.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold mb-4">
-                Active ({active.length})
-              </h2>
-              <div className="grid gap-4">
-                {active.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer messages={messagesFor(prayer.id)} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {answered.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold mb-4 text-amber-700 dark:text-amber-400">
-                Answered ({answered.length})
-              </h2>
-              <div className="grid gap-4">
-                {answered.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} isOwnPrayer messages={messagesFor(prayer.id)} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {expired.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
-                Expired ({expired.length})
-              </h2>
-              <div className="grid gap-4">
-                {expired.map((prayer) => (
-                  <PrayerCard key={prayer.id} prayer={prayer} showDelete isOwnPrayer messages={messagesFor(prayer.id)} />
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
+      <JesusInvitation prayedFor={prayers.some((p) => p.prayerCount > 0)} />
     </main>
   );
 }

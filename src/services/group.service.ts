@@ -222,8 +222,13 @@ export async function deleteGroup(groupId: string, requestingUserId: string): Pr
 
   if (!membership) throw new NotOwnerError();
 
-  // Cascade deletes groupMembers; prayers get groupId set to NULL via FK onDelete: 'set null'
-  await db.delete(groups).where(eq(groups.id, groupId));
+  // Deleting the group sets groupId to NULL, which is what makes a prayer
+  // public. These were shared with the group only, so take them down first.
+  // Their authors still have them in My Prayers.
+  await db.batch([
+    db.update(prayers).set({ status: 'expired' }).where(eq(prayers.groupId, groupId)),
+    db.delete(groups).where(eq(groups.id, groupId)),
+  ]);
 }
 
 // ---------------------------------------------------------------------------
