@@ -29,8 +29,18 @@ describe('/pray/[category] when there is no prayer to show (pj-s28-24)', () => {
   it('does not thank anyone when the category is simply empty', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ prayer: null, reason: 'empty' })));
     render(<PrayByCategoryClient category="grief" label="Grief" />);
-    expect(await screen.findByText(/no one else is asking for prayer here/i)).toBeTruthy();
+    expect(await screen.findByText(/no one else is asking for prayer in Grief/i)).toBeTruthy();
     expect(screen.queryByText(/thank you/i)).toBeNull();
+  });
+
+  it.each([
+    ['all-prayed', "You've prayed for every urgent request here. Thank you."],
+    ['empty', 'There are no urgent requests here right now.'],
+  ])('with Urgent only on, %s speaks only about urgent requests', async (reason, text) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ prayer: null, reason })));
+    render(<PrayByCategoryClient category="any" label="Any" urgent="1" />);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByText('See all requests')).toBeTruthy();
   });
 
   it('says so when loading fails, and Try again works', async () => {

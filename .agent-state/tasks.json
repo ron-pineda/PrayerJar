@@ -7477,5 +7477,20 @@
     "created_at": "2026-12-23T05:08:34.529Z",
     "last_touched": "2026-12-23T05:08:34.529Z",
     "blockers": []
+  },
+  {
+    "id": "pj-s29-api-v2-category",
+    "sprint": "29",
+    "title": "POST /api/v2/prayers requires a category, then ignores it",
+    "status": "proposed",
+    "assigned_to": "Backend",
+    "priority": "medium",
+    "description": "Same bug as pj-s28-23, in the partner API.",
+    "notes": [
+      "[Reviewer, 2026-12-23] Found while reviewing pj-s28-23."
+    ],
+    "created_at": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T05:08:34.529Z",
+    "blockers": []
   }
 ]

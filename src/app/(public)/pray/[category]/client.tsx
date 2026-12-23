@@ -71,13 +71,18 @@ export default function PrayByCategoryClient({
   if (prayer === 'all-prayed' || prayer === 'empty') {
     const allPrayed = prayer === 'all-prayed';
     const narrowed = category !== 'any' || !!urgent;
+    const where = category === 'any' ? 'here' : `in ${label}`;
+    // With the urgent filter on, others may still be waiting, so never say "everyone".
+    const headline = urgent
+      ? allPrayed
+        ? `You've prayed for every urgent request ${where}. Thank you.`
+        : `There are no urgent requests ${where} right now.`
+      : allPrayed
+        ? `You've prayed for everyone ${where}. Thank you.`
+        : `No one else is asking for prayer ${where} right now.`;
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-lg font-medium">
-          {allPrayed
-            ? `You've prayed for everyone ${category === 'any' ? 'here' : `in ${label}`}. Thank you.`
-            : 'No one else is asking for prayer here right now.'}
-        </p>
+        <p className="text-lg font-medium">{headline}</p>
         <p className="text-muted-foreground">
           New prayers will appear as people share them. Is there something we can pray about with you?
         </p>
@@ -85,7 +90,7 @@ export default function PrayByCategoryClient({
           <PrayerDialog />
           {narrowed && (
             <Button size="lg" variant="outline" onClick={() => router.push('/pray')}>
-              Choose another category
+              {urgent ? 'See all requests' : 'Choose another category'}
             </Button>
           )}
         </div>
