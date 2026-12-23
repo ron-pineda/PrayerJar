@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 
 const LIGHT_SLOTS = [
   { left: 15, bottom: 14 }, { left: 40, bottom: 22 }, { left: 65, bottom: 11 },
@@ -277,33 +277,5 @@ export function PrayerJar({
         </p>
       )}
     </div>
-  );
-}
-
-export function SlipDropAnimation({ onComplete }: { onComplete: () => void }) {
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.matches) {
-      onComplete();
-    }
-  }, [onComplete]);
-
-  return (
-    <div
-      className="animate-slip-drop"
-      style={{
-        position: 'fixed',
-        top: '28vh',
-        left: '50%',
-        width: 36,
-        height: 22,
-        borderRadius: 2,
-        background: 'rgba(254,243,199,0.92)',
-        zIndex: 100,
-        pointerEvents: 'none',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-      }}
-      onAnimationEnd={onComplete}
-    />
   );
 }

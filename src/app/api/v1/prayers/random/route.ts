@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { getRandomPrayer, hasPrayedForOthers } from '@/services/prayer.service';
 import { auth } from '@/lib/auth';
 import type { CategoryValue } from '@/db/schema';
+import { hasPrivateLink } from '@/lib/private-link';
 import { toPublicPrayer } from '@/lib/public-prayer';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -23,9 +24,9 @@ export async function GET(request: NextRequest) {
       return Response.json({ prayer: null, reason: allPrayed ? 'all-prayed' : 'empty' }, { status: 200 });
     }
     // Public shape only: no authorId or coordinates (pj-s28-17).
-    // A prayer posted signed out has no one to deliver a message to.
+    // Signed out and without a private link, no one could read a message.
     return Response.json(
-      { prayer: toPublicPrayer(prayer), canReceiveMessages: prayer.authorId !== null },
+      { prayer: toPublicPrayer(prayer), canReceiveMessages: prayer.authorId !== null || hasPrivateLink(prayer.id) },
       { status: 200 },
     );
   } catch (err) {

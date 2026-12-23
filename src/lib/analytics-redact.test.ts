@@ -9,6 +9,11 @@ describe('redactAnalyticsUrl — prayer and testimony IDs', () => {
     expect(redactAnalyticsUrl(`${ORIGIN}/p/${UUID}`)).toBe(`${ORIGIN}/p/[id]`);
   });
 
+  it('never sends the key of a private link', () => {
+    const out = redactAnalyticsEvent({ type: 'pageview', url: `${ORIGIN}/yours/${UUID}.c2lnbmF0dXJl` });
+    expect(out).toEqual({ type: 'pageview', url: `${ORIGIN}/yours/[id]` });
+  });
+
   it('redacts a testimony ID from /testimony/[id]', () => {
     expect(redactAnalyticsUrl(`${ORIGIN}/testimony/${UUID}`)).toBe(
       `${ORIGIN}/testimony/[id]`,

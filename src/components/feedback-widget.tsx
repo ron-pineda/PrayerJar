@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 
 type FeedbackType = 'bug' | 'feature' | 'general' | 'praise';
@@ -14,6 +15,7 @@ const TYPES: { value: FeedbackType; label: string }[] = [
 ];
 
 export function FeedbackWidget() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FeedbackType>('general');
   const [message, setMessage] = useState('');
@@ -113,6 +115,10 @@ export function FeedbackWidget() {
       setUiState('error');
     }
   }
+
+  // Not over the words on Home, and never on a private link: feedback saves the
+  // page address, and there the address is the key.
+  if (pathname === '/' || pathname.startsWith('/yours/')) return null;
 
   return (
     <>

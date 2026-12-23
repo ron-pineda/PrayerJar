@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, HandHeart, Star, User, Cross } from 'lucide-react';
+import { SHARE_EVENT } from '@/lib/share-event';
+import { Home, HandHeart, Star, User, Plus } from 'lucide-react';
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -30,17 +31,17 @@ export function MobileNav() {
           <span>Pray</span>
         </Link>
 
-        {/* Elevated Know Jesus button */}
         <Link
-          href="/know-jesus"
-          className={`flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full shadow-lg -mt-6 ${
-            pathname === '/know-jesus'
-              ? 'bg-amber-500 text-white'
-              : 'bg-primary text-primary-foreground'
-          }`}
-          aria-label="Know Jesus"
+          href="/#share"
+          onClick={(e) => {
+            if (pathname !== '/') return;
+            e.preventDefault();
+            window.dispatchEvent(new Event(SHARE_EVENT));
+          }}
+          className="flex min-h-[44px] items-center gap-1 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
         >
-          <Cross className="h-5 w-5" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Share
         </Link>
 
         <Link
@@ -54,13 +55,13 @@ export function MobileNav() {
         </Link>
 
         <Link
-          href="/profile"
+          href="/my-prayers"
           className={`flex flex-col items-center gap-0.5 px-3 min-h-[44px] justify-center text-xs ${
-            pathname === '/profile' ? 'text-primary' : 'text-muted-foreground'
+            ['/my-prayers', '/profile', '/settings'].includes(pathname) ? 'text-primary' : 'text-muted-foreground'
           }`}
         >
           <User className="h-5 w-5" />
-          <span>Profile</span>
+          <span>You</span>
         </Link>
       </div>
     </nav>

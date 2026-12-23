@@ -438,3 +438,5 @@
 [2026-12-23T05:13:23.034Z] Reviewer → Ron: pj-s28-23/24/25 required fix applied, checks pass; ready to push.
 [2026-12-23T18:09:51.657Z] Frontend → Reviewer: pj-s29-care-messages, care-praying, crisis-help, truth-and-search (V1 plan Step 1) — tests and browser walk passed on the QA copy.
 [2026-12-23T18:19:00.531Z] Reviewer → Ron: V1 plan Step 1 (four pj-s29 tasks) approved; ready to push once the About wording is approved.
+[2026-12-23T18:38:08.431Z] Frontend/Backend → Reviewer: pj-s29-home, pj-s29-private-link, pj-s29-anon-delete — new Home, 3D jar and private links.
+[2026-12-23T18:46:03.130Z] Reviewer → Ron: new Home, 3D jar and private links approved; ready to push once Ron has seen them.

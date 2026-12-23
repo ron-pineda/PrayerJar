@@ -1,6 +1,6 @@
 import { db } from '@/db';
 import { prayers, prayerInteractions, churchMembers, churches } from '@/db/schema';
-import { eq, and, gt, or, isNull, ne, sql, count, inArray } from 'drizzle-orm';
+import { eq, and, gt, or, isNull, ne, sql, count, desc, inArray } from 'drizzle-orm';
 import { notRemovedByModeration } from './public-visibility';
 
 // Count of interactions on the user's prayers in the last 7 days
@@ -118,4 +118,21 @@ export async function getHomepageData(userId: string) {
     myAnsweredCount,
     church,
   };
+}
+
+/**
+ * One number per prayer in the jar: how many people have prayed for it. Never
+ * includes the words, because the home page is open to search engines.
+ * Same rules as /pray, so the lights match what a visitor can pray for.
+ */
+export async function getJar(limit: number): Promise<{ lights: number[]; total: number; waiting: number }> {
+  const inJar = and(eq(prayers.status, 'active'), isNull(prayers.groupId), notRemovedByModeration);
+  const [lights, [counts]] = await Promise.all([
+    db.select({ n: prayers.prayerCount }).from(prayers).where(inJar).orderBy(desc(prayers.createdAt)).limit(limit),
+    db
+      .select({ total: count(), waiting: sql<number>`count(*) filter (where ${prayers.prayerCount} = 0)` })
+      .from(prayers)
+      .where(inJar),
+  ]);
+  return { lights: lights.map((l) => l.n), total: Number(counts?.total ?? 0), waiting: Number(counts?.waiting ?? 0) };
 }

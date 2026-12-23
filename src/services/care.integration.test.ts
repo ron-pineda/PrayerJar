@@ -11,8 +11,9 @@ vi.mock('@/lib/auth', () => ({ auth: vi.fn() }));
 vi.mock('@/services/email.service', () => ({ sendPrayerNotificationEmail: vi.fn().mockResolvedValue(undefined), sendEncouragementEmail: vi.fn().mockResolvedValue(undefined), sendBadgeEmail: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/services/badge.service', () => ({ evaluateBadgesForUser: vi.fn().mockResolvedValue([]), updateStreak: vi.fn().mockResolvedValue(undefined) }));
 
-import { addMessage, getMessagesForAuthor, prayForRequest } from '@/services/interaction.service';
-import { getAnsweredPrayersFiltered, getRandomPrayer, searchPrayers } from '@/services/prayer.service';
+import { addMessage, getMessagesForAuthor, getMessagesForPrivatePrayer, prayForRequest } from '@/services/interaction.service';
+import { deletePrivatePrayer, getAnsweredPrayersFiltered, getPrivatePrayer, getRandomPrayer, searchPrayers } from '@/services/prayer.service';
+import { newPrivatePrayerId } from '@/lib/private-link';
 import { deleteUserAccount } from '@/services/account.service';
 
 const seeded: string[] = [];
@@ -77,6 +78,30 @@ describe('a prayer posted signed out', () => {
     const p = await prayer(null);
     const i = await prayForRequest({ prayerId: p, userId: null, isAnonymous: true });
     await expect(addMessage({ interactionId: i.id, userId: null, message: 'Lord, be near.', isAnonymous: true })).rejects.toThrow('not-found');
+  });
+});
+
+describe('a prayer posted signed out with a private link', () => {
+  it('takes a message, shows it only through the link, and hides it once reported', async () => {
+    const p = await prayer(null, { id: newPrivatePrayerId() });
+    const i = await prayForRequest({ prayerId: p, userId: null, isAnonymous: true });
+    await addMessage({ interactionId: i.id, userId: null, message: 'Lord, be near.', isAnonymous: true });
+    expect(await getMessagesForPrivatePrayer(p)).toMatchObject([{ message: 'Lord, be near.', from: null }]);
+    await db.insert(reports).values({ interactionId: i.id, reason: 'message' });
+    expect(await getMessagesForPrivatePrayer(p)).toEqual([]);
+    expect(await deletePrivatePrayer(p)).toBe(true);
+    expect(await getPrivatePrayer(p)).toBeNull();
+    expect(await db.select().from(prayerInteractions).where(eq(prayerInteractions.prayerId, p))).toEqual([]);
+  });
+
+  it('never opens or deletes a prayer that belongs to an account, or one with no link', async () => {
+    const author = await user('Ann');
+    for (const p of [await prayer(author), await prayer(null)]) {
+      expect(await getPrivatePrayer(p)).toBeNull();
+      expect(await getMessagesForPrivatePrayer(p)).toEqual([]);
+      expect(await deletePrivatePrayer(p)).toBe(false);
+      expect(await db.select().from(prayers).where(eq(prayers.id, p))).toHaveLength(1);
+    }
   });
 });
 

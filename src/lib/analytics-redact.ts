@@ -35,6 +35,7 @@ const UUID_RE =
  */
 const ID_PARENT_SEGMENTS = new Set([
   'p', // /p/[id]              — prayer permalink
+  'yours', // /yours/[key]          — private link: the key itself is a secret
   'testimony', // /testimony/[id]      — testimony permalink
   'groups', // /groups/[id]
   'events', // /church/[slug]/events/[eventId]

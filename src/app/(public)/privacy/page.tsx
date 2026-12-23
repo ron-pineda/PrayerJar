@@ -6,7 +6,7 @@ export default function PrivacyPage() {
   return (
     <main className="max-w-2xl mx-auto px-4 py-16">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Privacy Policy</h1>
-      <p className="text-sm text-muted-foreground mb-10">Last updated: December 3, 2026</p>
+      <p className="text-sm text-muted-foreground mb-10">Last updated: December 23, 2026</p>
 
       <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
         <section>
@@ -51,9 +51,14 @@ export default function PrivacyPage() {
             Moderators may hide or remove a request that breaks our guidelines.
           </p>
           <p className="mt-3">
-            Each prayer request also has its own share page. Anyone with the link can open it,
-            and search engines can find it and show the start of its text in search results. If
+            Each prayer request also has its own share page. Anyone with the link can open it.
+            We ask search engines not to list these pages, but we can&apos;t control what they do. If
             you post anonymously, your name isn&apos;t shown.
+          </p>
+          <p className="mt-3">
+            If you post without an account, we give you a private link. Anyone who has it can read
+            the messages written for you and delete your prayer, so keep it to yourself. We
+            can&apos;t send it again if you lose it.
           </p>
           <p className="mt-3">
             We keep your account information until you delete your account. You can do that

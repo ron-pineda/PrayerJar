@@ -87,7 +87,7 @@ export async function updatePrayerAction(formData: FormData): Promise<LifecycleR
 
   const parsed = z.object({
     prayerId: z.string().uuid(),
-    content: z.string().min(10).max(1000),
+    content: z.string().trim().min(3).max(1000),
     isUrgent: z.boolean(),
     isAnonymous: z.boolean(),
   }).safeParse({

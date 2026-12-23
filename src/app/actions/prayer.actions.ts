@@ -4,13 +4,14 @@ import { auth } from '@/lib/auth';
 import { createPrayer, ModerationError } from '@/services/prayer.service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { privateLinkPath } from '@/lib/private-link';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { refreshActivityLevel } from '@/lib/progressive-disclosure';
 import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
 const submitPrayerSchema = z.object({
-  content: z.string().min(10, 'Please write at least 10 characters').max(1000),
+  content: z.string().trim().min(3, 'Please write a few words.').max(1000),
   isAnonymous: z.boolean(),
   isUrgent: z.boolean(),
   imageUrl: z.string().url().nullable().optional(),
@@ -26,7 +27,7 @@ function chosenCategory(value: FormDataEntryValue | null): CategoryValue | undef
 }
 
 export type SubmitPrayerResult =
-  | { success: true; prayerId: string; showHelp: boolean }
+  | { success: true; prayerId: string; showHelp: boolean; /** Only for someone signed out. */ privatePath: string | null }
   | { success: false; error: string; selfHarm?: boolean; rateLimited?: boolean; retryAfterMs?: number };
 
 export async function submitPrayerAction(
@@ -59,11 +60,15 @@ export async function submitPrayerAction(
     };
   }
 
+  // No link can be made without a secret, so the prayer must not claim one.
+  const canSign = !session?.user?.id && privateLinkPath('') !== null;
+
   try {
     const prayer = await createPrayer({
       ...parsed.data,
       category: chosenCategory(formData.get('category')),
       authorId: session?.user?.id ?? null,
+      privateLink: canSign,
       imageUrl: parsed.data.imageUrl ?? null,
       audioUrl: parsed.data.audioUrl ?? null,
     });
@@ -71,7 +76,12 @@ export async function submitPrayerAction(
     if (session?.user?.id) {
       refreshActivityLevel(session.user.id).catch(() => {});
     }
-    return { success: true, prayerId: prayer.id, showHelp: prayer.selfHarm };
+    return {
+      success: true,
+      prayerId: prayer.id,
+      showHelp: prayer.selfHarm,
+      privatePath: canSign ? privateLinkPath(prayer.id) : null,
+    };
   } catch (err) {
     if (err instanceof ModerationError) {
       if (err.selfHarm) return { success: false, error: 'selfHarm', selfHarm: true };

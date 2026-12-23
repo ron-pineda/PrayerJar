@@ -7470,15 +7470,17 @@
     "id": "pj-s29-anon-delete",
     "sprint": "29",
     "title": "People who post signed out cannot delete their prayer",
-    "status": "proposed",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "medium",
     "description": "Found 2026-12-22: author_id is null, so it never appears in My Prayers and deletePrayer cannot match it.",
     "notes": [
-      "Found 2026-12-22: author_id is null, so it never appears in My Prayers and deletePrayer cannot match it."
+      "Found 2026-12-22: author_id is null, so it never appears in My Prayers and deletePrayer cannot match it.",
+      "Solved for new prayers by pj-s29-private-link. Older signed-out prayers have no link.",
+      "Reviewer approved after three rounds. 729 unit, 15 database tests, production build, browser walks on the QA copy. Not pushed: Ron looks first."
     ],
     "created_at": "2026-12-23T05:08:34.529Z",
-    "last_touched": "2026-12-23T05:08:34.529Z",
+    "last_touched": "2026-12-23T18:46:03.130Z",
     "blockers": []
   },
   {
@@ -7558,6 +7560,38 @@
     ],
     "created_at": "2026-12-23T18:09:51.657Z",
     "last_touched": "2026-12-23T18:19:00.531Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-home",
+    "sprint": "29",
+    "title": "New Home: words first, 3D jar with one light per real prayer",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Design: docs/superpowers/specs/2026-12-23-v1-look-and-home-design.md",
+    "notes": [
+      "Built test-first. Browser walk passed on the QA copy.",
+      "Reviewer approved after three rounds. 729 unit, 15 database tests, production build, browser walks on the QA copy. Not pushed: Ron looks first."
+    ],
+    "created_at": "2026-12-23T18:38:08.431Z",
+    "last_touched": "2026-12-23T18:46:03.130Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-private-link",
+    "sprint": "29",
+    "title": "Private link so signed-out people can read messages and delete their prayer",
+    "status": "done",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "Signed link, no database change. Same design doc.",
+    "notes": [
+      "Built test-first. Browser walk passed on the QA copy.",
+      "Reviewer approved after three rounds. 729 unit, 15 database tests, production build, browser walks on the QA copy. Not pushed: Ron looks first."
+    ],
+    "created_at": "2026-12-23T18:38:08.431Z",
+    "last_touched": "2026-12-23T18:46:03.130Z",
     "blockers": []
   }
 ]

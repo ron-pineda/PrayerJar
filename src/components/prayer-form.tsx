@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -11,7 +11,6 @@ import { submitPrayerAction } from '@/app/actions/prayer.actions';
 import { CrisisResources, type CrisisContext } from './crisis-resources';
 import { PhotoUpload } from './photo-upload';
 import { AudioRecorder } from './audio-recorder';
-import { SubmissionPrompt } from './submission-prompt';
 import { RateLimitCountdown } from './rate-limit-countdown';
 import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
@@ -19,7 +18,7 @@ import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 type Category = CategoryValue | 'general';
 
 const CATEGORIES: ReadonlyArray<{ value: Category; label: string }> = [
-  { value: 'general', label: 'General' },
+  { value: 'general', label: 'Choose for me' },
   ...PRAYER_CATEGORIES,
 ];
 
@@ -27,7 +26,7 @@ export function PrayerForm({
   onSuccess,
   onPendingChange,
 }: {
-  onSuccess?: (id: string) => void;
+  onSuccess?: (id: string, privatePath: string | null) => void;
   onPendingChange?: (pending: boolean) => void;
 }) {
   const [pending, setPendingState] = useState(false);
@@ -38,7 +37,10 @@ export function PrayerForm({
   const [error, setError] = useState('');
   const [retryAfterMs, setRetryAfterMs] = useState<number | null>(null);
   const [help, setHelp] = useState<CrisisContext | null>(null);
-  const [postedId, setPostedId] = useState<string | null>(null);
+  // Read when a slow request finishes, by which time they may have opened help.
+  const helpOpen = useRef(false);
+  useEffect(() => { helpOpen.current = help !== null; }, [help]);
+  const [posted, setPosted] = useState<{ id: string; privatePath: string | null } | null>(null);
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [isUrgent, setIsUrgent] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -77,9 +79,8 @@ export function PrayerForm({
 
     if (result.success) {
       if (result.showHelp) {
-        // onSuccess closes the dialog around this form, so it waits for them.
-        setPostedId(result.prayerId);
         setHelp('posted');
+        helpOpen.current = true; // the effect has not run yet
       }
 
       // If grief category and both grief fields are filled, save the anniversary date
@@ -99,7 +100,6 @@ export function PrayerForm({
         }
       }
 
-      if (!result.showHelp) onSuccess?.(result.prayerId);
       form.reset();
       setContent('');
       setImageUrl(null);
@@ -107,6 +107,13 @@ export function PrayerForm({
       setCategory('general');
       setGriefLabel('');
       setGriefDate('');
+      // onSuccess replaces this form, and any help showing with it. If help is
+      // open, whoever opened it, wait until they close it.
+      if (helpOpen.current) {
+        setPosted({ id: result.prayerId, privatePath: result.privatePath });
+      } else {
+        onSuccess?.(result.prayerId, result.privatePath);
+      }
     } else if (result.selfHarm) {
       setHelp('not-posted');
     } else if (result.rateLimited && result.retryAfterMs) {
@@ -118,108 +125,30 @@ export function PrayerForm({
 
   function closeHelp() {
     setHelp(null);
-    if (postedId) {
-      setPostedId(null);
-      onSuccess?.(postedId);
+    if (posted) {
+      setPosted(null);
+      onSuccess?.(posted.id, posted.privatePath);
     }
   }
 
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="content">Your prayer request</Label>
-          {content === '' && (
-            <SubmissionPrompt onSelect={setContent} />
-          )}
-          <Textarea
-            id="content"
-            name="content"
-            placeholder="Share what's on your heart..."
-            rows={5}
-            required
-            minLength={10}
-            maxLength={1000}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-          />
-          <button
-            type="button"
-            onClick={() => setHelp('asked')}
-            className="py-1 text-sm underline underline-offset-4 text-muted-foreground hover:text-foreground"
-          >
-            In crisis? Get help now
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="category">Category</Label>
-          <Select name="category" items={CATEGORIES} value={category} onValueChange={(v) => setCategory((v ?? 'general') as Category)}>
-            <SelectTrigger id="category" className="w-full">
-              <SelectValue placeholder="Select a category" />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORIES.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {category === 'grief' && (
-          <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-            <p className="text-sm text-muted-foreground">
-              You can optionally save a date so we can send you a gentle remembrance each year.
-            </p>
-            <div className="space-y-2">
-              <Label htmlFor="griefLabel">What are we remembering? <span className="text-muted-foreground">(optional)</span></Label>
-              <Input
-                id="griefLabel"
-                type="text"
-                placeholder="e.g. Dad, Baby Emma, Our marriage"
-                maxLength={255}
-                value={griefLabel}
-                onChange={(e) => setGriefLabel(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="griefDate">Anniversary date <span className="text-muted-foreground">(optional)</span></Label>
-              <Input
-                id="griefDate"
-                type="date"
-                value={griefDate}
-                onChange={(e) => setGriefDate(e.target.value)}
-              />
-            </div>
-          </div>
-        )}
-
-        <PhotoUpload
-          url={imageUrl}
-          onUpload={setImageUrl}
-          onRemove={() => setImageUrl(null)}
+        <Label htmlFor="content" className="sr-only">Your prayer request</Label>
+        <Textarea
+          id="content"
+          name="content"
+          placeholder="Say it the way you'd tell a friend."
+          rows={4}
+          required
+          minLength={3}
+          maxLength={1000}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          className="font-words min-h-32 rounded-2xl bg-card px-4 py-3.5 text-lg leading-relaxed md:text-lg"
         />
 
-        <AudioRecorder
-          url={audioUrl}
-          onUpload={setAudioUrl}
-          onRemove={() => setAudioUrl(null)}
-        />
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Switch id="anonymous" checked={isAnonymous} onCheckedChange={setIsAnonymous} />
-            <Label htmlFor="anonymous">Keep me anonymous</Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="urgent" checked={isUrgent} onCheckedChange={setIsUrgent} />
-            <Label htmlFor="urgent">Urgent</Label>
-          </div>
-        </div>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-destructive">{error}</p>}
         {retryAfterMs !== null && (
           <RateLimitCountdown
             retryAfterMs={retryAfterMs}
@@ -227,9 +156,95 @@ export function PrayerForm({
           />
         )}
 
-        <Button type="submit" disabled={pending || retryAfterMs !== null} className="w-full">
-          {pending ? 'Submitting...' : 'Add to the Prayer Jar'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Button type="submit" size="lg" disabled={pending || retryAfterMs !== null} className="h-12 px-6 text-base">
+            {pending ? 'Putting it in the jar…' : 'Put it in the jar'}
+          </Button>
+          <button
+            type="button"
+            onClick={() => setHelp('asked')}
+            className="py-3 text-base underline underline-offset-4"
+          >
+            In crisis? Get help now
+          </button>
+        </div>
+
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Anyone who visits can read it and pray. We ask search engines not to list it. Please leave out
+          last names and private details about other people.
+        </p>
+
+        <details className="group">
+          <summary className="w-fit cursor-pointer py-2 text-base underline-offset-4 hover:underline">More choices</summary>
+          <div className="space-y-5 pt-3">
+            <div className="space-y-2">
+              <Label htmlFor="category">Category</Label>
+              <Select name="category" items={CATEGORIES} value={category} onValueChange={(v) => setCategory((v ?? 'general') as Category)}>
+                <SelectTrigger id="category" className="w-full">
+                  <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CATEGORIES.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {category === 'grief' && (
+              <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
+                <p className="text-sm text-muted-foreground">
+                  You can optionally save a date so we can send you a gentle remembrance each year.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="griefLabel">What are we remembering? <span className="text-muted-foreground">(optional)</span></Label>
+                  <Input
+                    id="griefLabel"
+                    type="text"
+                    placeholder="e.g. Dad, Baby Emma, Our marriage"
+                    maxLength={255}
+                    value={griefLabel}
+                    onChange={(e) => setGriefLabel(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="griefDate">Anniversary date <span className="text-muted-foreground">(optional)</span></Label>
+                  <Input
+                    id="griefDate"
+                    type="date"
+                    value={griefDate}
+                    onChange={(e) => setGriefDate(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <PhotoUpload
+              url={imageUrl}
+              onUpload={setImageUrl}
+              onRemove={() => setImageUrl(null)}
+            />
+
+            <AudioRecorder
+              url={audioUrl}
+              onUpload={setAudioUrl}
+              onRemove={() => setAudioUrl(null)}
+            />
+
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+              <div className="flex items-center gap-2">
+                <Switch id="anonymous" checked={isAnonymous} onCheckedChange={setIsAnonymous} />
+                <Label htmlFor="anonymous">Keep me anonymous</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch id="urgent" checked={isUrgent} onCheckedChange={setIsUrgent} />
+                <Label htmlFor="urgent">This is urgent</Label>
+              </div>
+            </div>
+          </div>
+        </details>
       </form>
 
       <CrisisResources context={help} onClose={closeHelp} />

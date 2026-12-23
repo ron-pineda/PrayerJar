@@ -1,11 +1,12 @@
 import { db } from '@/db';
 import { prayerInteractions, prayers, reports, users } from '@/db/schema';
-import { and, eq, gt, inArray, isNotNull, isNull, notExists, sql, desc } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, notExists, or, sql, desc, type SQL } from 'drizzle-orm';
 import { moderateContent } from './ai.service';
 import { logModerationRejection } from './moderation-log.service';
 import { notifyPrayerAuthor, notifyMessageReceived } from './notification.service';
 import { evaluateBadgesForUser, updateStreak } from './badge.service';
 import { containsContactDetails } from '@/lib/contact-details';
+import { hasPrivateLink } from '@/lib/private-link';
 import { firstName } from '@/lib/first-name';
 
 export type PrayForInput = {
@@ -59,8 +60,8 @@ async function checkMessage(message: string, userId: string | null) {
  * Attach the written prayer to an interaction already counted by
  * prayForRequest. Works once, within an hour, and only for whoever prayed. A
  * signed-out visitor proves that by holding the interaction id, which only
- * they were given. Prayers posted signed out take no message, because there
- * is no one who could read it.
+ * they were given. A prayer posted signed out takes a message only if its author
+ * was given a private link; otherwise no one could read it.
  */
 export async function addMessage(input: {
   interactionId: string;
@@ -80,7 +81,7 @@ export async function addMessage(input: {
         isNull(prayerInteractions.message),
         inArray(
           prayerInteractions.prayerId,
-          db.select({ id: prayers.id }).from(prayers).where(isNotNull(prayers.authorId)),
+          db.select({ id: prayers.id }).from(prayers).where(or(isNotNull(prayers.authorId), sql`substr(${prayers.id}::text, 15, 1) = '8'`)),
         ),
         gt(prayerInteractions.createdAt, sql`now() - interval '1 hour'`),
       ),
@@ -144,6 +145,19 @@ export type AuthorMessage = {
  * reported, and older ones saved before contact details were blocked.
  */
 export async function getMessagesForAuthor(authorId: string, prayerId?: string): Promise<AuthorMessage[]> {
+  return messagesWhere(
+    and(eq(prayers.authorId, authorId), prayerId ? eq(prayers.id, prayerId) : undefined)!,
+    eq(reports.reporterId, authorId),
+  );
+}
+
+/** For the holder of a private link. Callers must already have checked its signature. */
+export async function getMessagesForPrivatePrayer(prayerId: string): Promise<AuthorMessage[]> {
+  if (!hasPrivateLink(prayerId)) return [];
+  return messagesWhere(and(eq(prayers.id, prayerId), isNull(prayers.authorId))!, isNull(reports.reporterId));
+}
+
+async function messagesWhere(theirs: SQL, reportedByThem: SQL): Promise<AuthorMessage[]> {
   const rows = await db
     .select({
       id: prayerInteractions.id,
@@ -158,14 +172,13 @@ export async function getMessagesForAuthor(authorId: string, prayerId?: string):
     .leftJoin(users, eq(users.id, prayerInteractions.userId))
     .where(
       and(
-        eq(prayers.authorId, authorId),
-        prayerId ? eq(prayers.id, prayerId) : undefined,
+        theirs,
         isNotNull(prayerInteractions.message),
         notExists(
           db
             .select({ id: reports.id })
             .from(reports)
-            .where(and(eq(reports.interactionId, prayerInteractions.id), eq(reports.reporterId, authorId))),
+            .where(and(eq(reports.interactionId, prayerInteractions.id), reportedByThem)),
         ),
       ),
     )

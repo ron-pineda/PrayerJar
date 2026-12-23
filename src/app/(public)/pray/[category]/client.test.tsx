@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock('@/components/guided-prayer', () => ({ GuidedPrayer: ({ onPrayForAnother }: { onPrayForAnother: () => void }) => <button onClick={onPrayForAnother}>guided</button> }));
-vi.mock('@/components/prayer-dialog', () => ({ PrayerDialog: () => <button>Add a Prayer Request</button> }));
+vi.mock('@/components/prayer-dialog', () => ({ PrayerDialog: () => <button>Share a prayer</button> }));
 
 import PrayByCategoryClient from './client';
 
@@ -16,7 +16,7 @@ describe('/pray/[category] when there is no prayer to show (pj-s28-24)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ prayer: null, reason: 'all-prayed' })));
     render(<PrayByCategoryClient category="any" label="Any" />);
     expect(await screen.findByText(/prayed for everyone here/i)).toBeTruthy();
-    expect(screen.getByText('Add a Prayer Request')).toBeTruthy();
+    expect(screen.getByText('Share a prayer')).toBeTruthy();
   });
 
   it('names the category and offers the others', async () => {

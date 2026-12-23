@@ -3,9 +3,10 @@
 import { auth } from '@/lib/auth';
 import { db } from '@/db';
 import { prayerInteractions, prayers, reports } from '@/db/schema';
+import { readPrivateKey } from '@/lib/private-link';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import { notifyAdmins } from '@/lib/admin-notify';
 
@@ -72,10 +73,12 @@ export async function submitReportAction(formData: FormData): Promise<SubmitRepo
 }
 
 /** Only the person a message was written to can see it, so only they can report it. */
-export async function reportMessageAction(interactionId: string): Promise<SubmitReportResult> {
+export async function reportMessageAction(interactionId: string, privateKey?: string): Promise<SubmitReportResult> {
   const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId || !z.string().uuid().safeParse(interactionId).success) {
+  const heldId = privateKey ? readPrivateKey(privateKey) : null;
+  // With a private link, the link is the proof, even if they have since signed in.
+  const userId = heldId ? null : (session?.user?.id ?? null);
+  if ((!userId && !heldId) || !z.string().uuid().safeParse(interactionId).success) {
     return { error: 'Please sign in and try again.' };
   }
 
@@ -83,11 +86,11 @@ export async function reportMessageAction(interactionId: string): Promise<Submit
     .select({ id: prayerInteractions.id })
     .from(prayerInteractions)
     .innerJoin(prayers, eq(prayers.id, prayerInteractions.prayerId))
-    .where(and(eq(prayerInteractions.id, interactionId), eq(prayers.authorId, userId)))
+    .where(and(eq(prayerInteractions.id, interactionId), heldId ? and(eq(prayers.id, heldId), isNull(prayers.authorId)) : eq(prayers.authorId, userId!)))
     .limit(1);
   if (!mine) return { error: 'We could not find that message.' };
 
-  const rateCheck = await checkRateLimit('report', userId);
+  const rateCheck = await checkRateLimit('report', userId ?? heldId!);
   if (!rateCheck.allowed) return { error: 'Too many reports. Please wait before reporting again.' };
 
   // interactionId only: with prayerId set as well, "Remove Content" would take

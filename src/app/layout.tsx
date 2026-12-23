@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Atkinson_Hyperlegible_Next, Literata } from 'next/font/google';
 import './globals.css';
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
@@ -18,7 +18,10 @@ import { PwaInstallPrompt } from '@/components/pwa-install-prompt';
 import { PrayerJarMark } from '@/components/prayer-jar-mark';
 import { Toaster } from 'sonner';
 
-const inter = Inter({ subsets: ['latin'] });
+// Made for low vision, and it stays clear at small sizes.
+const ui = Atkinson_Hyperlegible_Next({ subsets: ['latin'], variable: '--font-ui', adjustFontFallback: false, fallback: ['system-ui', 'Arial'] });
+// Only for words people pray, and for Scripture.
+const words = Literata({ subsets: ['latin'], variable: '--font-literata' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://prayerjar.org'),
@@ -54,15 +57,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     : null;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${ui.variable} ${words.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <script dangerouslySetInnerHTML={{ __html: `if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}` }} />
       </head>
-      <body className={`${inter.className} min-h-screen flex flex-col`}>
+      <body className={`${ui.className} min-h-screen flex flex-col`}>
         <SessionProvider>
         <ThemeProvider>
-        <header className="border-b relative z-10">
+        <header className="relative z-10">
           <nav aria-label="Main navigation" className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
             <Link href="/" className="font-semibold text-lg inline-flex items-center gap-2">
               <PrayerJarMark size={20} />
@@ -71,7 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
             {/* Desktop nav — hidden on mobile */}
             <div className="hidden md:flex items-center gap-1">
-              <Button variant="ghost" size="sm" render={<Link href="/" />}>Prayer Jar</Button>
+              <Button variant="ghost" size="sm" render={<Link href="/#share" />}>Share</Button>
               <Button variant="ghost" size="sm" render={<Link href="/pray" />}>Pray</Button>
               <Button variant="ghost" size="sm" render={<Link href="/praise-wall" />}>Answered Prayers</Button>
               <Button variant="ghost" size="sm" render={<Link href="/know-jesus" />}>Know Jesus</Button>

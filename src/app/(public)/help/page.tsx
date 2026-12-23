@@ -43,7 +43,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'How do I submit a prayer request?',
-        a: 'Tap "Add a Prayer Request" on the home page. You do not need an account. Everything you post is public, so please leave out last names and private details about other people.',
+        a: 'Write it on the home page and tap "Put it in the jar". You do not need an account. Everything you post is public, so please leave out last names and private details about other people.',
       },
     ],
   },

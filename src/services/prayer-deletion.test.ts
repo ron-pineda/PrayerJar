@@ -52,7 +52,7 @@ function capturedBatch(): Rendered[] {
   });
 }
 
-const OWNED = /\(select "prayers"\."id" from "prayers" where "prayers"\."id" = \$\d+ and "prayers"\."author_id" = \$\d+\)/;
+const OWNED = /\(select "prayers"\."id" from "prayers" where \(?"prayers"\."id" = \$\d+ and "prayers"\."author_id" = \$\d+\)/;
 
 describe('deletePrayer clears NO ACTION dependents first (pj-s28-12)', () => {
   beforeEach(() => vi.clearAllMocks());

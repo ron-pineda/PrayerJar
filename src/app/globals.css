@@ -7,7 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-ui);
+  --font-words: var(--font-literata), Georgia, serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -113,7 +114,7 @@
   --secondary: oklch(0.205 0.008 56);
   --secondary-foreground: oklch(0.86 0.010 70);
   --muted: oklch(0.205 0.008 56);
-  --muted-foreground: oklch(0.57 0.013 67);
+  --muted-foreground: oklch(0.70 0.013 67);
   --accent: oklch(0.225 0.009 56);
   --accent-foreground: oklch(0.915 0.010 70);
   --destructive: oklch(0.55 0.16 25);
@@ -157,6 +158,50 @@
   html {
     @apply font-sans;
   }
+}
+
+/* The jar. The still picture and the canvas share one square, so nothing moves
+   when 3D takes over. */
+.jar-stage {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 1;
+}
+.jar-stage > canvas,
+.jar-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.6s;
+}
+.jar-stage > canvas { opacity: 0; }
+.jar-still { background: url('/jar/jar-light.webp') center / contain no-repeat; }
+.dark .jar-still { background-image: url('/jar/jar-dark.webp'); }
+.jar-stage[data-live] > canvas { opacity: 1; }
+.jar-stage[data-live] > .jar-still { opacity: 0; }
+.jar-light {
+  --light: color-mix(in oklch, #ffd29a var(--warmth), #e0662c);
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3dc 0 8%, var(--light) 15%, color-mix(in oklch, var(--light) 30%, transparent) 34%, transparent 68%);
+}
+.jar-light[data-mine] { --light: #ffe6c4; }
+.jar-mine-label {
+  position: absolute;
+  translate: 1.1rem -2.1rem;
+  border-radius: 0.6rem;
+  background: var(--foreground);
+  color: var(--background);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  animation: jar-label-in 0.5s 2.3s both;
+}
+@keyframes jar-label-in {
+  from { opacity: 0; }
 }
 
 /* Prayer Jar Animations */
@@ -290,20 +335,10 @@
   50% { opacity: 0.7; }
 }
 
-@keyframes slip-drop {
-  0%   { opacity: 1; transform: translateX(-50%) translateY(0)     rotate(-8deg); }
-  80%  { opacity: 1; transform: translateX(-50%) translateY(38vh)  rotate(-4deg); }
-  100% { opacity: 0; transform: translateX(-50%) translateY(40vh)  rotate(-2deg); }
-}
-
 @keyframes light-escape {
   0%   { opacity: 0.8; transform: translateY(0)     scale(1);   }
   50%  { opacity: 0.5; transform: translateY(-50px) scale(0.7); }
   100% { opacity: 0;   transform: translateY(-90px) scale(0.3); }
-}
-
-.animate-slip-drop {
-  animation: slip-drop 0.85s ease-in both;
 }
 
 .animate-light-escape {
@@ -321,6 +356,7 @@
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  .jar-mine-label { animation: none; }
   .animate-pray-ripple,
   .animate-count-bump,
   .animate-candle,
@@ -330,7 +366,6 @@
   .animate-pray-ring,
   .animate-count-flash,
   .animate-card-entry,
-  .animate-slip-drop,
   .animate-light-escape {
     animation: none;
     opacity: 1;

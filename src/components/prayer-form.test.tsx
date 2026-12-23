@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({ submit: vi.fn() }));
 vi.mock('@/app/actions/prayer.actions', () => ({ submitPrayerAction: h.submit }));
 vi.mock('./photo-upload', () => ({ PhotoUpload: () => null }));
 vi.mock('./audio-recorder', () => ({ AudioRecorder: () => null }));
-vi.mock('./submission-prompt', () => ({ SubmissionPrompt: () => null }));
 
 import { PrayerForm } from './prayer-form';
 
@@ -25,7 +24,7 @@ describe('PrayerForm crisis help', () => {
     render(<PrayerForm />);
     fireEvent.click(screen.getByRole('button', { name: /in crisis\? get help now/i }));
     expect(await screen.findByText(/call or text 988/i)).toBeTruthy();
-    expect(screen.queryByText(/not posted|in the jar/i)).toBeNull();
+    expect(screen.queryByText(/not posted|prayer is in the jar/i)).toBeNull();
     expect(h.submit).not.toHaveBeenCalled();
   });
 
@@ -41,14 +40,29 @@ describe('PrayerForm crisis help', () => {
   });
 
   it('shows help for a posted prayer too, and finishes only after it is closed', async () => {
-    h.submit.mockResolvedValue({ success: true, prayerId: 'p1', showHelp: true });
+    h.submit.mockResolvedValue({ success: true, prayerId: 'p1', showHelp: true, privatePath: '/yours/k' });
     const onSuccess = vi.fn();
     render(<PrayerForm onSuccess={onSuccess} />);
     share();
     expect(await screen.findByText(/your prayer is in the jar/i)).toBeTruthy();
     expect(onSuccess).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole('button', { name: /^close$/i })[0]);
-    expect(onSuccess).toHaveBeenCalledWith('p1');
+    expect(onSuccess).toHaveBeenCalledWith('p1', '/yours/k');
+  });
+
+  it('never takes open help away because the prayer finished posting', async () => {
+    let finish!: (v: unknown) => void;
+    h.submit.mockReturnValue(new Promise((r) => { finish = r; }));
+    const onSuccess = vi.fn();
+    render(<PrayerForm onSuccess={onSuccess} />);
+    share();
+    fireEvent.click(screen.getByRole('button', { name: /in crisis/i }));
+    await screen.findByText(/call or text 988/i);
+    await act(async () => finish({ success: true, prayerId: 'p1', showHelp: false, privatePath: null }));
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText(/call or text 988/i)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: /^close$/i })[0]);
+    expect(onSuccess).toHaveBeenCalledWith('p1', null);
   });
 
   it('says so, keeps the words and lets go when the connection drops', async () => {
@@ -59,6 +73,11 @@ describe('PrayerForm crisis help', () => {
     expect(await screen.findByText(/could not reach/i)).toBeTruthy();
     expect(box.value).toBe(WORDS);
     expect(pending).toHaveBeenLastCalledWith(false);
+  });
+
+  it('lets someone say very little', () => {
+    render(<PrayerForm />);
+    expect((screen.getByLabelText(/prayer request/i) as HTMLTextAreaElement).minLength).toBeLessThanOrEqual(3);
   });
 
   it('gives the right text line for the UK', async () => {

@@ -1,3 +1,4 @@
+import { hasPrivateLink, newPrivatePrayerId } from '@/lib/private-link';
 import { db } from '@/db';
 import { prayers, prayerInteractions, reports, users, notifications, type CategoryValue } from '@/db/schema';
 import { eq, and, or, sql, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
@@ -11,6 +12,8 @@ import { toPublicPrayer } from '@/lib/public-prayer';
 import { notifyAdmins } from '@/lib/admin-notify';
 
 export type CreatePrayerInput = {
+  /** The caller will give a signed-out author their private link. */
+  privateLink?: boolean;
   content: string;
   isAnonymous: boolean;
   isUrgent: boolean;
@@ -54,6 +57,7 @@ export async function createPrayer(input: CreatePrayerInput) {
   const [prayer] = await db
     .insert(prayers)
     .values({
+      ...(input.privateLink && !input.authorId ? { id: newPrivatePrayerId() } : {}),
       content: input.content,
       isAnonymous: input.isAnonymous,
       isUrgent: input.isUrgent,
@@ -311,13 +315,15 @@ export function prayerDeletionCleanup(prayerIds: SQL): BatchItem<'pg'>[] {
  * RETURNING, so only media of a row this author actually deleted is touched.
  */
 export async function deletePrayer(id: string, authorId: string): Promise<boolean> {
-  const owned = sql`(select ${prayers.id} from ${prayers} where ${prayers.id} = ${id} and ${prayers.authorId} = ${authorId})`;
+  return deletePrayerWhere(and(eq(prayers.id, id), eq(prayers.authorId, authorId))!);
+}
 
+async function deletePrayerWhere(owned: SQL): Promise<boolean> {
   const results = await db.batch([
-    ...prayerDeletionCleanup(owned),
+    ...prayerDeletionCleanup(sql`(select ${prayers.id} from ${prayers} where ${owned})`),
     db
       .delete(prayers)
-      .where(and(eq(prayers.id, id), eq(prayers.authorId, authorId)))
+      .where(owned)
       .returning({
         id: prayers.id,
         imageUrl: prayers.imageUrl,
@@ -331,6 +337,29 @@ export async function deletePrayer(id: string, authorId: string): Promise<boolea
 
   await deletePrayerMedia(deleted);
   return true;
+}
+
+/** Callers must already have checked the private link's signature. */
+const heldByPrivateLink = (id: string) =>
+  and(eq(prayers.id, id), isNull(prayers.authorId), isNull(prayers.groupId), sql`${hasPrivateLink(id)}`)!;
+
+/** What the holder of a private link sees, even after it leaves the public pages. */
+export async function getPrivatePrayer(id: string) {
+  const [row] = await db
+    .select({
+      id: prayers.id,
+      content: prayers.content,
+      prayerCount: prayers.prayerCount,
+      isPublic: sql<boolean>`${prayers.status} in ('active', 'answered') and ${notRemovedByModeration}`,
+    })
+    .from(prayers)
+    .where(heldByPrivateLink(id))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function deletePrivatePrayer(id: string): Promise<boolean> {
+  return deletePrayerWhere(heldByPrivateLink(id));
 }
 
 /**
