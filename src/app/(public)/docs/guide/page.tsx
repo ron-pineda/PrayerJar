@@ -82,8 +82,8 @@ const SECTIONS: Section[] = [
         body: 'Anyone who visits the site can read your prayer. There is no private option yet, so please leave out last names and private details about other people. We ask search engines not to list prayer pages.',
       },
       {
-        heading: 'Optional: stay anonymous',
-        body: 'Your name is not shown beside your prayer. Turn on "Keep me anonymous" to also keep your first name off your story if you later mark the prayer as answered.',
+        heading: 'Optional: tell us what to call you',
+        body: 'Add a first name or nickname and people will see it beside your prayer, and on your story if you later mark the prayer as answered. Leave it empty to stay anonymous.',
       },
       {
         heading: 'Optional: mark as urgent',
@@ -99,26 +99,26 @@ const SECTIONS: Section[] = [
     id: 'praying-for-others',
     Icon: HeartHandshake,
     title: 'Praying for Others',
-    subtitle: 'One tap logs your intercession — a notification goes to the requester.',
+    subtitle: 'Pray for one person at a time.',
     accentBorder: 'border-rose-500/30',
     accentNum: 'bg-rose-500',
     accentNumText: 'text-rose-500',
     steps: [
       {
-        heading: 'Open the prayer feed',
-        body: 'Visit /pray to see active requests. You can filter by category or browse the full feed.',
+        heading: 'Open Pray',
+        body: 'You will see one person at a time, starting with whoever has been prayed for least. You can choose a topic instead.',
       },
       {
-        heading: 'Read a request',
-        body: 'Tap any request card to open the full detail view.',
+        heading: 'Read what they wrote',
+        body: 'Take your time. A Bible verse is there too if it helps you pray.',
       },
       {
-        heading: 'Press "I prayed for this"',
-        body: 'One tap logs your intercession. The person who submitted the request gets a notification that someone prayed — even if you post anonymously.',
+        heading: 'Pray, then press "I prayed"',
+        body: 'Your prayer is counted. If the person who asked has an account, they get a notification that someone prayed.',
       },
       {
-        heading: 'Leave an optional message',
-        body: "After praying, you can type a brief encouraging message. Keep it uplifting and focused on the person's need. Messages are optional.",
+        heading: 'Write the prayer you prayed',
+        body: 'This is optional. Only the person who asked can read it. It is offered when they have a way to come back and see it.',
       },
       {
         heading: 'Adopt a request',

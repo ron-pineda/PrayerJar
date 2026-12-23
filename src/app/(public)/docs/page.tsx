@@ -121,7 +121,7 @@ export default async function DocsOverviewPage() {
               step: 1,
               Icon: PenLine,
               title: 'Share Your Heart',
-              body: 'Submit a prayer request in seconds. Anyone who visits can read it and pray, and your name is not shown beside it.',
+              body: 'Submit a prayer request in seconds. Anyone who visits can read it and pray, and your name is shown only if you give one.',
               numBg: 'bg-primary',
             },
             {

@@ -1,6 +1,7 @@
 import { db } from '@/db';
 import { prayerAdoptions, prayers } from '@/db/schema';
 import { eq, and, count, sql } from 'drizzle-orm';
+import { toPublicPrayer } from '@/lib/public-prayer';
 
 export async function adoptPrayer(userId: string, prayerId: string): Promise<void> {
   await db
@@ -16,7 +17,7 @@ export async function unadoptPrayer(userId: string, prayerId: string): Promise<v
 }
 
 export async function getAdoptedPrayers(userId: string) {
-  return db
+  const rows = await db
     .select({
       adoption: prayerAdoptions,
       prayer: prayers,
@@ -25,6 +26,8 @@ export async function getAdoptedPrayers(userId: string) {
     .innerJoin(prayers, eq(prayerAdoptions.prayerId, prayers.id))
     .where(eq(prayerAdoptions.userId, userId))
     .orderBy(sql`${prayerAdoptions.adoptedAt} DESC`);
+  // Other people's prayers, bound for the browser: the public shape only.
+  return rows.map((r) => ({ ...r, prayer: toPublicPrayer(r.prayer) }));
 }
 
 export async function getAdoptionCount(prayerId: string): Promise<number> {

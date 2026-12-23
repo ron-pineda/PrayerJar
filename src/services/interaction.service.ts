@@ -1,3 +1,4 @@
+import { toPublicPrayer } from '@/lib/public-prayer';
 import { db } from '@/db';
 import { prayerInteractions, prayers, reports, users } from '@/db/schema';
 import { and, eq, gt, inArray, isNotNull, isNull, notExists, or, sql, desc, type SQL } from 'drizzle-orm';
@@ -222,5 +223,6 @@ export async function getPrayersUserPrayedFor(userId: string, limit = 50) {
     .orderBy(desc(sql`max(${prayerInteractions.createdAt})`))
     .limit(limit);
 
-  return rows.map((r) => ({ ...r.prayer, lastPrayedAt: r.lastPrayedAt }));
+  // Other people's prayers, bound for the browser: the public shape only.
+  return rows.map((r) => ({ ...toPublicPrayer(r.prayer), lastPrayedAt: r.lastPrayedAt }));
 }

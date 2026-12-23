@@ -440,3 +440,5 @@
 [2026-12-23T18:19:00.531Z] Reviewer → Ron: V1 plan Step 1 (four pj-s29 tasks) approved; ready to push once the About wording is approved.
 [2026-12-23T18:38:08.431Z] Frontend/Backend → Reviewer: pj-s29-home, pj-s29-private-link, pj-s29-anon-delete — new Home, 3D jar and private links.
 [2026-12-23T18:46:03.130Z] Reviewer → Ron: new Home, 3D jar and private links approved; ready to push once Ron has seen them.
+[2026-12-23T19:30:59.763Z] Frontend/Backend/Database → Reviewer: pj-s29-pray, pj-s29-names, pj-s29-migrate-runs — new Pray page, optional names, migration script fix.
+[2026-12-23T19:38:03.031Z] Reviewer → Ron: pj-s29-pray, pj-s29-names, pj-s29-migrate-runs approved. Run scripts/migrate-deploy.mjs on production before pushing.

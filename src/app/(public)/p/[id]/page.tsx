@@ -92,7 +92,7 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
           Someone shared a prayer with you
         </p>
         <h1 className="text-3xl font-bold leading-tight tracking-tight">
-          Will you stand with them?
+          Will you pray for {(!prayer.isAnonymous && prayer.displayName) || 'them'}?
         </h1>
         <p className="text-muted-foreground text-base">
           This person asked Prayer Jar to carry their need before God. You can join them right now.

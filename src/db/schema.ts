@@ -102,6 +102,8 @@ export const verificationTokens = pgTable('verification_tokens', {
 export const prayers = pgTable('prayers', {
   id: uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
   authorId: uuid('author_id').references(() => users.id),
+  /** What they asked to be called. Never show it when isAnonymous is true. */
+  displayName: text('display_name'),
   content: text('content').notNull(),
   isAnonymous: boolean('is_anonymous').default(false).notNull(),
   isUrgent: boolean('is_urgent').default(false).notNull(),

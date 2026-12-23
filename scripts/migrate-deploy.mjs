@@ -94,6 +94,15 @@ function buildSeedRows(journal) {
   }));
 }
 
+// Migrations up to this one were applied by hand, so an unrecorded one is only
+// missing its bookkeeping row. Anything later must really run: recording it
+// without running it would ship code that expects a column that is not there.
+const LAST_APPLIED_BY_HAND = 1784851200000; // 0033_user_signup_attribution
+
+export function rowsToSeed(rows, dbMaxTs) {
+  return rows.filter((r) => r.created_at > dbMaxTs && r.created_at <= LAST_APPLIED_BY_HAND);
+}
+
 // ---- main ----
 
 async function main() {
@@ -104,6 +113,8 @@ async function main() {
   if (vercelEnv && vercelEnv !== 'production' && !force) {
     log(`VERCEL_ENV=${vercelEnv} — not production. Skipping migrations.`);
     log('Set MIGRATE_FORCE=1 to override (local testing only).');
+    // By hand, skipping must not look like success: a push may be waiting on it.
+    if (!env.CI) process.exitCode = 1;
     return;
   }
 
@@ -140,13 +151,8 @@ async function main() {
      )`,
   );
 
-  // Read current max(created_at) from the table. Any journal entry with when > that
-  // is either a genuinely-new migration (should be applied) or a past migration the
-  // DB already has but that was never recorded (drift — should be seeded, not applied).
-  //
-  // We assume: if prod DDL was hand-applied via ops runner scripts, the DDL exists
-  // but the bookkeeping row doesn't. Seeding is the correct response — re-applying
-  // would fail on non-idempotent ALTER TABLE.
+  // Read current max(created_at) from the table. See rowsToSeed for which of the
+  // later journal entries are recorded only, and which the migrator really runs.
   const maxRows = await client.query(
     `SELECT COUNT(*)::int AS n, COALESCE(MAX(created_at), 0)::bigint AS max_ts
      FROM drizzle.__drizzle_migrations`,
@@ -157,10 +163,10 @@ async function main() {
   log(`DB has ${existingCount} recorded migration(s), max created_at=${dbMaxTs}.`);
 
   const allSeedRows = buildSeedRows(journal).sort((a, b) => a.created_at - b.created_at);
-  const missing = allSeedRows.filter((r) => r.created_at > dbMaxTs);
+  const missing = rowsToSeed(allSeedRows, dbMaxTs);
 
   if (missing.length === 0) {
-    log('Bookkeeping is caught up to journal. No seed needed.');
+    log('No hand-applied migrations left to record.');
   } else {
     log(`Seeding ${missing.length} missing row(s) (DDL assumed already applied on prod):`);
     for (const row of missing) {
@@ -174,8 +180,7 @@ async function main() {
   }
 
   // ---- Phase 2: run drizzle migrator ----
-  // This will apply any journal entries whose `when` > max(created_at) in the DB.
-  // After a fresh seed this is guaranteed to be a no-op.
+  // This applies any journal entries whose `when` > max(created_at) in the DB.
   log('Running drizzle migrator...');
   const db = drizzle(client);
   await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
@@ -188,10 +193,20 @@ async function main() {
   );
   const postArr = Array.isArray(postRows) ? postRows : postRows.rows;
   log(`Post-state: ${postArr[0].n} rows, max created_at=${postArr[0].max_ts}.`);
-  log('Done.');
+  const newest = Math.max(...allSeedRows.map((r) => r.created_at));
+  if (Number(postArr[0].max_ts) < newest) throw new Error('The newest migration was not recorded.');
+  // Recorded is not the same as done, so look for the column the new code reads.
+  const column = await client.query(
+    `SELECT 1 FROM information_schema.columns WHERE table_name = 'prayers' AND column_name = 'display_name'`,
+  );
+  if ((Array.isArray(column) ? column : column.rows).length !== 1) {
+    throw new Error('prayers.display_name is missing. Do not release.');
+  }
+  log('OK: the database is ready for the new code.');
 }
 
-main().catch((e) => {
+// Importing this file (tests) must not touch a database.
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) main().catch((e) => {
   console.error('[migrate-deploy] FAILED.');
   console.error(redact(e));
   if (e instanceof Error && e.stack) {

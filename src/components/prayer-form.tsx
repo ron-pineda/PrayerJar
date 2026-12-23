@@ -12,6 +12,7 @@ import { CrisisResources, type CrisisContext } from './crisis-resources';
 import { PhotoUpload } from './photo-upload';
 import { AudioRecorder } from './audio-recorder';
 import { RateLimitCountdown } from './rate-limit-countdown';
+import { MAX_NAME } from '@/lib/display-name';
 import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
 /** 'general' is not a stored category: it means "let the AI choose". */
@@ -41,7 +42,7 @@ export function PrayerForm({
   const helpOpen = useRef(false);
   useEffect(() => { helpOpen.current = help !== null; }, [help]);
   const [posted, setPosted] = useState<{ id: string; privatePath: string | null } | null>(null);
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [displayName, setDisplayName] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -56,7 +57,6 @@ export function PrayerForm({
     setError('');
 
     const formData = new FormData(e.currentTarget);
-    formData.set('isAnonymous', String(isAnonymous));
     formData.set('isUrgent', String(isUrgent));
     formData.set('category', category);
     if (imageUrl) formData.set('imageUrl', imageUrl);
@@ -102,6 +102,7 @@ export function PrayerForm({
 
       form.reset();
       setContent('');
+      setDisplayName('');
       setImageUrl(null);
       setAudioUrl(null);
       setCategory('general');
@@ -148,6 +149,22 @@ export function PrayerForm({
           className="font-words min-h-32 rounded-2xl bg-card px-4 py-3.5 text-lg leading-relaxed md:text-lg"
         />
 
+        <div className="space-y-2">
+          <Label htmlFor="displayName" className="text-base">
+            What should we call you? <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Input
+            id="displayName"
+            name="displayName"
+            placeholder="First name or nickname"
+            autoComplete="given-name"
+            maxLength={MAX_NAME}
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            className="h-12 rounded-xl bg-card px-4 text-base md:text-base"
+          />
+        </div>
+
         {error && <p role="alert" className="text-destructive">{error}</p>}
         {retryAfterMs !== null && (
           <RateLimitCountdown
@@ -170,8 +187,8 @@ export function PrayerForm({
         </div>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Anyone who visits can read it and pray. We ask search engines not to list it. Please leave out
-          last names and private details about other people.
+          Anyone who visits can read it and pray, and will see the name you give. We ask search engines not to
+          list it. Please leave out last names and private details about other people.
         </p>
 
         <details className="group">
@@ -234,10 +251,6 @@ export function PrayerForm({
             />
 
             <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-              <div className="flex items-center gap-2">
-                <Switch id="anonymous" checked={isAnonymous} onCheckedChange={setIsAnonymous} />
-                <Label htmlFor="anonymous">Keep me anonymous</Label>
-              </div>
               <div className="flex items-center gap-2">
                 <Switch id="urgent" checked={isUrgent} onCheckedChange={setIsUrgent} />
                 <Label htmlFor="urgent">This is urgent</Label>

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PRAYER_CATEGORIES, PRAYER_ROUTE_SLUGS } from '@/lib/utils';
+import { auth } from '@/lib/auth';
+import { firstName } from '@/lib/first-name';
+import { MAX_LIGHTS } from '@/lib/jar-layout';
+import { getJar } from '@/services/homepage.service';
 import PrayByCategoryClient from './client';
 
 type Props = {
@@ -104,6 +108,7 @@ export default async function PrayByCategoryPage({ params, searchParams }: Props
 
   const found = findCategory(category);
   if (!found) notFound();
+  const [session, jar] = await Promise.all([auth(), getJar(MAX_LIGHTS)]);
 
   const label = found.label;
   // The `?? ''` is unreachable: findCategory has already gated this path to
@@ -134,7 +139,14 @@ export default async function PrayByCategoryPage({ params, searchParams }: Props
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <PrayByCategoryClient category={category} label={label} urgent={urgent} />
+      <PrayByCategoryClient
+        key={`${category}-${urgent ?? ''}`}
+        category={category}
+        label={label}
+        urgent={urgent}
+        lights={jar.lights}
+        signAs={firstName(session?.user?.name)}
+      />
     </>
   );
 }

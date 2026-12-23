@@ -27,14 +27,15 @@ The runner is gated on `VERCEL_ENV === 'production'`. Any other environment
    `CREATE TABLE IF NOT EXISTS drizzle.__drizzle_migrations (id SERIAL, hash text, created_at bigint)`.
    These match drizzle's own DDL exactly; the migrator's internal
    CREATE-IF-NOT-EXISTS becomes a no-op.
-2. If the table is empty: seeds one row per entry in
+2. Seeds a row for each unrecorded entry up to `0033`, all of which were applied
+   by hand (`rowsToSeed`). Later entries are never seeded: they must run
+   (pj-s28-20). Each row comes from
    `src/db/migrations/meta/_journal.json` with `hash = sha256(SQL file bytes)`
    and `created_at = entry.when`. This is the first-run strategy (see below).
 3. Runs drizzle's programmatic migrator
    (`drizzle-orm/neon-http/migrator.migrate`). Drizzle reads the journal and
-   applies any entry whose `when` > `max(created_at)` in the table. After a
-   fresh seed this is a no-op; future sprints' new migrations land through
-   this step automatically.
+   applies any entry whose `when` > `max(created_at)` in the table, which is every
+   migration after `0033`.
 
 ## First-run strategy: journal-seeding
 
@@ -51,7 +52,7 @@ We chose seeding (not idempotency rewrites) because:
   them.
 - Rewriting ~31 historical SQL files to be idempotent is a much larger diff
   with more risk of changing behavior on a fresh DB.
-- The seed logic is self-guarded (only inserts when the table is empty), so
+- The seed logic is self-guarded (only unrecorded entries up to `0033`), so
   re-running the deploy pipeline is safe.
 
 ## Journal repair (also landed in this task)

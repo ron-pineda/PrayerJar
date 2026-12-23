@@ -40,8 +40,8 @@ export default function AboutPage() {
             <div className="space-y-4 text-sm text-muted-foreground">
               <p>
                 The Prayer Jar is a place to submit a prayer request and have real people pray over
-                it, day or night. Your name is not shown beside your request, and you don&apos;t need an
-                account to ask.
+                it, day or night. You don&apos;t need an account to ask, and your name is shown
+                only if you give one.
               </p>
               <p>
                 An automatic check looks for harmful content, and it can miss things. If you see

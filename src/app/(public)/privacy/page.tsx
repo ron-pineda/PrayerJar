@@ -13,9 +13,10 @@ export default function PrivacyPage() {
           <h2 className="text-base font-semibold text-foreground mb-2">What we collect</h2>
           <p>
             When you sign in, we collect your email address to create your account and send
-            sign-in links. We do not collect passwords. If you submit a prayer request with your
-            name, that name is stored and may be visible to other users. Anonymous requests do not
-            display your name or email.
+            sign-in links. We do not collect passwords. If you add a name when
+            you share a prayer, anyone who visits can see it beside the prayer, and on your story if you
+            mark the prayer as answered. It can be a nickname. Leave it empty and no name is shown. We
+            never show your email.
           </p>
         </section>
 
@@ -53,7 +54,7 @@ export default function PrivacyPage() {
           <p className="mt-3">
             Each prayer request also has its own share page. Anyone with the link can open it.
             We ask search engines not to list these pages, but we can&apos;t control what they do. If
-            you post anonymously, your name isn&apos;t shown.
+            you gave a name, it is shown there too.
           </p>
           <p className="mt-3">
             If you post without an account, we give you a private link. Anyone who has it can read

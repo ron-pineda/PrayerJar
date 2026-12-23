@@ -2,7 +2,15 @@ import * as T from 'three';
 import { CAMERA, lightHome, lightWarmth, myLightHome, type Point } from '@/lib/jar-layout';
 
 /** The 3D jar. Loaded only in the browser, after the page is already complete. */
-export type JarState = { lights: number[]; mine: boolean; shared: number };
+export type JarState = {
+  lights: number[];
+  mine: boolean;
+  shared: number;
+  /** How many have prayed for the marked light. */
+  mineCount: number;
+  /** The marked light was already in the jar, so it does not fall in. */
+  settled: boolean;
+};
 export type JarScene = {
   set(state: JarState): void;
   setDark(dark: boolean): void;
@@ -11,7 +19,7 @@ export type JarScene = {
   dispose(): void;
 };
 
-type Light = { sprite: T.Sprite; warmth: number; mine: boolean; phase: number; home: T.Vector3; flight: number };
+type Light = { sprite: T.Sprite; warmth: number; target: number; mine: boolean; phase: number; home: T.Vector3; flight: number };
 
 const FLIGHT_SECONDS = 2.4;
 const ease = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
@@ -103,14 +111,14 @@ export function createJarScene(canvas: HTMLCanvasElement, options: { dark: boole
   const white = new T.Color('#fff6e4');
   const lights: Light[] = [];
 
-  function add(prayerCount: number, home: Point, mine: boolean) {
+  function add(prayerCount: number, home: Point, mine: boolean, arrives = false) {
     const sprite = new T.Sprite(
       new T.SpriteMaterial({ map: glow, toneMapped: false, depthWrite: false, transparent: true }),
     );
     scene.add(sprite);
     lights.push({
-      sprite, mine, warmth: lightWarmth(prayerCount), phase: lights.length * 1.7,
-      home: new T.Vector3(...home), flight: mine && !still ? 0 : 1,
+      sprite, mine, warmth: lightWarmth(prayerCount), target: lightWarmth(prayerCount), phase: lights.length * 1.7,
+      home: new T.Vector3(...home), flight: arrives && !still ? 0 : 1,
     });
   }
 
@@ -124,6 +132,8 @@ export function createJarScene(canvas: HTMLCanvasElement, options: { dark: boole
     fill.intensity = dark ? 0.32 : 1.4;
     let sum = 0;
     for (const light of lights) {
+      // Someone prayed: warm up slowly enough to notice.
+      light.warmth = still ? light.target : light.warmth + (light.target - light.warmth) * Math.min(1, dt * 1.6);
       const { sprite, home, warmth, phase } = light;
       const drift = still ? 0 : 1;
       sprite.position.set(
@@ -181,7 +191,7 @@ export function createJarScene(canvas: HTMLCanvasElement, options: { dark: boole
   run();
 
   return {
-    set({ lights: counts, mine, shared }) {
+    set({ lights: counts, mine, shared, mineCount, settled }) {
       const own = lights.find((l) => l.mine);
       // Sharing again turns their last light into one of the others, where it is.
       if (own && !mine) own.mine = false;
@@ -189,7 +199,8 @@ export function createJarScene(canvas: HTMLCanvasElement, options: { dark: boole
         const n = lights.length;
         add(counts[n], lightHome(n), false);
       }
-      if (mine && !own) add(0, myLightHome(shared), true);
+      if (mine && !own) add(mineCount, myLightHome(shared), true, !settled);
+      if (mine && own) own.target = lightWarmth(mineCount);
       if (still) draw(0);
     },
     setDark(next) { dark = next; draw(0); },

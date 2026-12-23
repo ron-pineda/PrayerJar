@@ -118,7 +118,7 @@ export function FeedbackWidget() {
 
   // Not over the words on Home, and never on a private link: feedback saves the
   // page address, and there the address is the key.
-  if (pathname === '/' || pathname.startsWith('/yours/')) return null;
+  if (pathname === '/' || pathname.startsWith('/yours/') || pathname === '/pray' || pathname.startsWith('/pray/')) return null;
 
   return (
     <>

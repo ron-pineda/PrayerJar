@@ -20,6 +20,7 @@ export type PublicPrayer = Pick<
   | 'tags'
   | 'isUrgent'
   | 'isAnonymous'
+  | 'displayName'
   | 'status'
   | 'suggestedVerse'
   | 'imageUrl'
@@ -37,6 +38,7 @@ export const PUBLIC_PRAYER_FIELDS = [
   'tags',
   'isUrgent',
   'isAnonymous',
+  'displayName',
   'status',
   'suggestedVerse',
   'imageUrl',
@@ -55,6 +57,7 @@ export function toPublicPrayer(row: PublicPrayer): PublicPrayer {
     tags: row.tags,
     isUrgent: row.isUrgent,
     isAnonymous: row.isAnonymous,
+    displayName: row.isAnonymous ? null : row.displayName,
     status: row.status,
     suggestedVerse: row.suggestedVerse,
     imageUrl: row.imageUrl,

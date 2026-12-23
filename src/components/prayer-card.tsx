@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { markAnsweredAction, deletePrayerAction, updatePrayerAction } from '@/app/actions/lifecycle.actions';
 import { submitReportAction } from '@/app/actions/report.actions';
 import type { Prayer } from '@/db/schema';
+import type { PublicPrayer } from '@/lib/public-prayer';
 import { formatDistanceToNow } from 'date-fns';
 import { Share2, ExternalLink, Star } from 'lucide-react';
 import { CATEGORY_ICONS } from '@/lib/category-icons';
@@ -47,7 +48,8 @@ const STATUS_COLORS: Record<Prayer['status'], string> = {
 };
 
 interface PrayerCardProps {
-  prayer: Prayer;
+  /** Your own prayer may be the full row. Anyone else's must be the public shape. */
+  prayer: PublicPrayer & Partial<Pick<Prayer, 'audioUrl'>>;
   isAdopted?: boolean;
   adoptionCount?: number;
   showDelete?: boolean;
@@ -135,8 +137,10 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
           {prayer.isUrgent && (
             <Badge variant="destructive" className="text-xs">Urgent</Badge>
           )}
-          {prayer.isAnonymous && (
-            <Badge variant="outline" className="text-xs text-muted-foreground">Anonymous</Badge>
+          {(prayer.isAnonymous || prayer.displayName) && (
+            <Badge variant="outline" className="text-xs text-muted-foreground">
+              {prayer.isAnonymous ? 'Anonymous' : prayer.displayName}
+            </Badge>
           )}
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[localStatus]}`}>
             {localStatus === 'active' ? 'Active' : localStatus === 'answered' ? 'Answered' : 'Expired'}
@@ -259,7 +263,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
               prayer={{
                 content: prayer.content,
                 isUrgent: prayer.isUrgent ?? false,
-                isAnonymous: prayer.isAnonymous ?? false,
+                displayName: (!prayer.isAnonymous && prayer.displayName) || '',
               }}
               open={editDialogOpen}
               onOpenChange={setEditDialogOpen}
@@ -268,7 +272,7 @@ export function PrayerCard({ prayer, isAdopted = false, adoptionCount = 0, showD
                 fd.set('prayerId', prayer.id);
                 fd.set('content', data.content);
                 fd.set('isUrgent', String(data.urgent));
-                fd.set('isAnonymous', String(data.anonymous));
+                fd.set('displayName', data.displayName);
                 const result = await updatePrayerAction(fd);
                 if (!result.success) throw new Error(result.error);
               }}

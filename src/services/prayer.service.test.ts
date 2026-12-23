@@ -27,6 +27,15 @@ describe('createPrayer', () => {
     ).rejects.toThrow('moderation');
   });
 
+  it('checks the name as well as the words, because strangers read both', async () => {
+    const { moderateContent } = await import('@/services/ai.service');
+    vi.mocked(moderateContent).mockResolvedValueOnce({ safe: false, selfHarm: false });
+    await expect(
+      createPrayer({ content: 'pray for me', displayName: 'Something rude', isAnonymous: false, isUrgent: false, authorId: null })
+    ).rejects.toThrow();
+    expect(vi.mocked(moderateContent).mock.lastCall![0]).toContain('Something rude');
+  });
+
   it('returns selfHarm flag when detected', async () => {
     const { moderateContent } = await import('@/services/ai.service');
     vi.mocked(moderateContent).mockResolvedValueOnce({ safe: false, selfHarm: true });

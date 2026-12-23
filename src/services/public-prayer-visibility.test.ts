@@ -26,6 +26,8 @@ import {
   getAnsweredPrayers,
   getAnsweredPrayersFiltered,
 } from './prayer.service';
+import { getPrayersUserPrayedFor } from './interaction.service';
+import { getAdoptedPrayers } from './adoption.service';
 import { db } from '@/db';
 
 const dbMock = db as unknown as Record<string, unknown>;
@@ -35,7 +37,7 @@ let whereClauses: SQL[] = [];
 function installDbMock(rows: unknown[]) {
   whereClauses = [];
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'from', 'orderBy', 'limit']) {
+  for (const method of ['select', 'from', 'orderBy', 'limit', 'innerJoin', 'groupBy']) {
     chain[method] = vi.fn(() => chain);
   }
   chain.where = vi.fn((cond: SQL) => {
@@ -169,17 +171,46 @@ describe('testimony respects isAnonymous (pj-s28-17)', () => {
     expect(dbMock.select).toHaveBeenCalledTimes(1);
   });
 
-  it('named prayer: first name only', async () => {
-    installDbMock([{ ...fullRow, isAnonymous: false }]);
+  it('no name given: the name on their account is never used', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: false, displayName: null }]);
     const data = await getTestimonyById('p1');
-    expect(data!.author?.name).toBe('Ruth');
+    expect(data!.author).toBeNull();
+    expect(dbMock.select).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the nickname they chose, never the name on their account', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: false, displayName: 'Hopeful' }]);
+    const data = await getTestimonyById('p1');
+    expect(data!.author?.name).toBe('Hopeful');
+    expect(JSON.stringify(data!.author)).not.toContain('Ruth');
+  });
+
+  it('keeps the nickname to itself if they are now anonymous', async () => {
+    installDbMock([{ ...fullRow, isAnonymous: true, displayName: 'Hopeful' }]);
+    expect(JSON.stringify(await getTestimonyById('p1'))).not.toContain('Hopeful');
   });
 
   it('never returns authorId', async () => {
     installDbMock([{ ...fullRow, isAnonymous: false }]);
     const data = await getTestimonyById('p1');
-    expect(data!.prayer).not.toHaveProperty('authorId');
-    expect(JSON.stringify(data)).not.toContain('author-secret');
+    expect(data).not.toBeNull();
+    // Never even asked for: the mock returns every column, so look at the request.
+    const asked = vi.mocked(dbMock.select as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(asked).not.toHaveProperty('authorId');
+  });
+});
+
+describe("lists of other people's prayers carry nothing hidden", () => {
+  const hidden = { ...fullRow, isAnonymous: true, displayName: 'Hopeful' };
+
+  it.each([
+    ['prayed for', async () => (await getPrayersUserPrayedFor('u1'))[0]],
+    ['adopted', async () => (await getAdoptedPrayers('u1'))[0].prayer],
+  ])('%s', async (_name, read) => {
+    installDbMock([{ prayer: hidden, lastPrayedAt: new Date() }]);
+    const row = await read();
+    for (const key of PRIVATE_KEYS) expect(row).not.toHaveProperty(key);
+    expect(JSON.stringify(row)).not.toMatch(/Hopeful|author-secret/);
   });
 });
 

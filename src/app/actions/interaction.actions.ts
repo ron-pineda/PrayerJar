@@ -15,7 +15,7 @@ const praySchema = z.object({
 
 const messageSchema = z.object({
   interactionId: z.string().uuid(),
-  message: z.string().trim().min(1, 'Write a few words first, or choose Skip.').max(500),
+  message: z.string().trim().min(1, 'Write a few words first, or choose Not now.').max(500),
   isAnonymous: z.boolean(),
 });
 

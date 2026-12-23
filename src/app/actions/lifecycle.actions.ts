@@ -1,6 +1,7 @@
 'use server';
 
 import { auth } from '@/lib/auth';
+import { readDisplayName, textToCheck } from '@/lib/display-name';
 import { markPrayerAnswered, renewPrayer, deletePrayer, updatePrayer } from '@/services/prayer.service';
 import { moderateContent } from '@/services/ai.service';
 import { logModerationRejection } from '@/services/moderation-log.service';
@@ -89,17 +90,18 @@ export async function updatePrayerAction(formData: FormData): Promise<LifecycleR
     prayerId: z.string().uuid(),
     content: z.string().trim().min(3).max(1000),
     isUrgent: z.boolean(),
-    isAnonymous: z.boolean(),
   }).safeParse({
     prayerId: formData.get('prayerId'),
     content: formData.get('content'),
     isUrgent: formData.get('isUrgent') === 'true',
-    isAnonymous: formData.get('isAnonymous') === 'true',
   });
 
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
 
-  const moderation = await moderateContent(parsed.data.content);
+  const called = readDisplayName(formData.get('displayName'));
+  if (!called.ok) return { success: false, error: called.error };
+
+  const moderation = await moderateContent(textToCheck(parsed.data.content, called.name));
   if (moderation.selfHarm) {
     logModerationRejection({
       userId: session.user.id,
@@ -128,7 +130,8 @@ export async function updatePrayerAction(formData: FormData): Promise<LifecycleR
   const updated = await updatePrayer(parsed.data.prayerId, session.user.id, {
     content: parsed.data.content,
     isUrgent: parsed.data.isUrgent,
-    isAnonymous: parsed.data.isAnonymous,
+    displayName: called.name,
+    isAnonymous: called.name === null,
   });
 
   if (!updated) return { success: false, error: 'Prayer not found or you do not own it.' };

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GuidedPrayer } from '@/components/guided-prayer';
+import { CategoryPicker } from '@/components/category-picker';
 import { PrayerDialog } from '@/components/prayer-dialog';
 import { Button } from '@/components/ui/button';
 import type { PublicPrayer } from '@/lib/public-prayer';
@@ -11,10 +12,10 @@ import type { PublicPrayer } from '@/lib/public-prayer';
 type NoPrayer = 'all-prayed' | 'empty' | 'error';
 type Found = PublicPrayer & { canReceiveMessages: boolean };
 
-async function fetchRandomPrayer(category: string, urgent: string | undefined, prayedFor: string[]): Promise<Found | NoPrayer> {
+async function fetchRandomPrayer(category: string, urgent: string | undefined, seen: string[]): Promise<Found | NoPrayer> {
   const params = new URLSearchParams({ category });
   if (urgent) params.set('urgent', urgent);
-  if (prayedFor.length > 0) params.set('exclude', prayedFor.join(','));
+  if (seen.length > 0) params.set('exclude', seen.join(','));
   const res = await fetch(`/api/v1/prayers/random?${params.toString()}`, { cache: 'no-store' });
   if (!res.ok) return 'error';
   const data = await res.json();
@@ -22,54 +23,105 @@ async function fetchRandomPrayer(category: string, urgent: string | undefined, p
   return data.reason === 'all-prayed' ? 'all-prayed' : 'empty';
 }
 
+function narrowedTo(category: string, label: string, urgent?: string): string {
+  if (category === 'any') return urgent ? 'Showing urgent prayers. Change' : 'Choose a topic to pray for';
+  return `Showing ${urgent ? 'urgent ' : ''}${label} prayers. Change`;
+}
+
 export default function PrayByCategoryClient({
   category,
   label,
   urgent,
+  lights: initialLights,
+  signAs,
 }: {
   category: string;
   label: string;
   urgent?: string;
+  /** How many people prayed for each prayer in the jar. */
+  lights: number[];
+  /** The visitor's first name, if they are signed in. */
+  signAs: string | null;
 }) {
   const router = useRouter();
   const [prayer, setPrayer] = useState<Found | 'loading' | NoPrayer>('loading');
-  const [fetchKey, setFetchKey] = useState(0);
+  const [lights, setLights] = useState(initialLights);
+  const [turn, setTurn] = useState(0);
   const prayedFor = useRef<string[]>([]);
+  const passed = useRef<string[]>([]);
+  const [hasPassed, setHasPassed] = useState(false);
 
-  const PrayerLoader = useCallback(() => {
-    if (prayer === 'loading') {
-      fetchRandomPrayer(category, urgent, prayedFor.current)
-        .then(setPrayer)
-        .catch(() => setPrayer('error'));
-    }
-    return null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchKey]);
+  useEffect(() => {
+    let current = true;
+    fetchRandomPrayer(category, urgent, [...prayedFor.current, ...passed.current])
+      .catch(() => 'error' as const)
+      .then((found) => { if (current) setPrayer(found); });
+    return () => { current = false; };
+  }, [category, urgent, turn]);
 
-  function loadAnother() {
-    if (typeof prayer === 'object') prayedFor.current.push(prayer.id);
+  function next() {
     setPrayer('loading');
-    setFetchKey((k) => k + 1);
+    setTurn((n) => n + 1);
+    window.scrollTo({ top: 0 });
+  }
+
+  function prayForAnother() {
+    if (typeof prayer === 'object') {
+      const { id, prayerCount } = prayer;
+      prayedFor.current.push(id);
+      // Keep the light they just warmed as warm as they left it.
+      setLights((all) => {
+        const at = all.indexOf(prayerCount);
+        return all.map((count, n) => (n === at ? count + 1 : count));
+      });
+    }
+    next();
+  }
+
+  function skip() {
+    if (typeof prayer === 'object') passed.current.push(prayer.id);
+    setHasPassed(true);
+    next();
+  }
+
+  function goBack() {
+    passed.current = [];
+    setHasPassed(false);
+    next();
   }
 
   if (prayer === 'loading') {
     return (
-      <>
-        <PrayerLoader />
-        <div className="max-w-xl mx-auto px-4 py-20 text-center">
-          <p className="text-muted-foreground animate-pulse">Finding a prayer request...</p>
-        </div>
-      </>
+      <main className="mx-auto max-w-5xl px-5 py-20">
+        <p role="status" className="text-lg text-muted-foreground">Finding someone to pray for…</p>
+      </main>
     );
   }
 
   if (prayer === 'error') {
     return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+      <main className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <p className="text-lg font-medium">We couldn&apos;t load a prayer just now.</p>
         <p className="text-muted-foreground">Please try again in a moment.</p>
-        <Button onClick={loadAnother}>Try again</Button>
-      </div>
+        <Button onClick={next}>Try again</Button>
+      </main>
+    );
+  }
+
+  if (prayer === 'all-prayed' && hasPassed) {
+    return (
+      <main className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="text-2xl font-semibold">That&apos;s everyone else for now.</h1>
+        <p className="text-muted-foreground">Would you like to pray for someone you passed?</p>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button size="lg" onClick={goBack}>Go back to the ones you passed</Button>
+          <PrayerDialog />
+        </div>
+        <div className="pt-6 text-left">
+          <p className="text-muted-foreground">Or choose a topic:</p>
+          <CategoryPicker urgentOnly={!!urgent} />
+        </div>
+      </main>
     );
   }
 
@@ -86,7 +138,7 @@ export default function PrayByCategoryClient({
         ? `You've prayed for everyone ${where}. Thank you.`
         : `No one else is asking for prayer ${where} right now.`;
     return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+      <main className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
         <p className="text-lg font-medium">{headline}</p>
         <p className="text-muted-foreground">
           New prayers will appear as people share them. Is there something we can pray about with you?
@@ -99,22 +151,28 @@ export default function PrayByCategoryClient({
             </Button>
           )}
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <main className="max-w-xl mx-auto px-4 py-12">
+    <main>
       <GuidedPrayer
+        key={turn}
         prayer={prayer}
         canReceiveMessages={prayer.canReceiveMessages}
-        onPrayForAnother={loadAnother}
+        onPrayForAnother={prayForAnother}
+        onSkip={skip}
+        lights={lights}
+        signAs={signAs}
+        takeFocus={turn > 0}
       />
-      <div className="mt-6 text-center">
-        <Button variant="ghost" onClick={() => router.push('/pray')}>
-          Change Category
-        </Button>
-      </div>
+      <details className="mx-auto max-w-5xl px-5 pb-12">
+        <summary className="w-fit cursor-pointer py-2 text-base underline-offset-4 hover:underline">
+          {narrowedTo(category, label, urgent)}
+        </summary>
+        <CategoryPicker urgentOnly={!!urgent} />
+      </details>
     </main>
   );
 }

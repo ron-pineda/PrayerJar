@@ -9,17 +9,20 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { MAX_NAME } from '@/lib/display-name';
 
 interface PrayerEditDialogProps {
   prayer: {
     content: string;
     isUrgent: boolean;
-    isAnonymous: boolean;
+    displayName: string;
   };
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (data: { content: string; urgent: boolean; anonymous: boolean }) => Promise<void>;
+  onSave: (data: { content: string; urgent: boolean; displayName: string }) => Promise<void>;
 }
 
 export function PrayerEditDialog({
@@ -30,7 +33,7 @@ export function PrayerEditDialog({
 }: PrayerEditDialogProps) {
   const [content, setContent] = useState(prayer.content);
   const [urgent, setUrgent] = useState(prayer.isUrgent);
-  const [anonymous, setAnonymous] = useState(prayer.isAnonymous);
+  const [displayName, setDisplayName] = useState(prayer.displayName);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,7 +42,7 @@ export function PrayerEditDialog({
       // Reset to original values on close
       setContent(prayer.content);
       setUrgent(prayer.isUrgent);
-      setAnonymous(prayer.isAnonymous);
+      setDisplayName(prayer.displayName);
       setError('');
     }
     onOpenChange(nextOpen);
@@ -49,7 +52,7 @@ export function PrayerEditDialog({
     setPending(true);
     setError('');
     try {
-      await onSave({ content, urgent, anonymous });
+      await onSave({ content, urgent, displayName });
       setPending(false);
       onOpenChange(false);
     } catch (e) {
@@ -72,6 +75,16 @@ export function PrayerEditDialog({
             maxLength={1000}
             placeholder="Your prayer request..."
           />
+          <div className="space-y-2">
+            <Label htmlFor="edit-name">What should we call you? <span className="font-normal text-muted-foreground">(optional)</span></Label>
+            <Input
+              id="edit-name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              maxLength={MAX_NAME}
+              placeholder="Leave empty to stay anonymous"
+            />
+          </div>
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -80,14 +93,6 @@ export function PrayerEditDialog({
                 onChange={(e) => setUrgent(e.target.checked)}
               />
               Urgent
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={anonymous}
-                onChange={(e) => setAnonymous(e.target.checked)}
-              />
-              Anonymous
             </label>
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}

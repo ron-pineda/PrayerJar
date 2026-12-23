@@ -29,25 +29,33 @@ function StillLight({ at, prayerCount, mine = false }: { at: Point; prayerCount:
 export function JarStage({
   lights,
   mine,
-  shared,
+  shared = 0,
+  mineCount = 0,
+  label = 'Your light',
+  settled = false,
 }: {
   lights: number[];
   mine: boolean;
   /** How many they shared before this one, so each gets its own place. */
-  shared: number;
+  shared?: number;
+  /** How many have prayed for the marked light. */
+  mineCount?: number;
+  label?: string;
+  /** The marked light was already in the jar, so it does not fall in. */
+  settled?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<JarScene | null>(null);
   const [live, setLive] = useState(false);
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme !== 'light';
-  const latest = useRef({ lights, mine, shared, dark });
+  const latest = useRef({ lights, mine, shared, mineCount, settled, dark });
 
   useEffect(() => {
-    latest.current = { lights, mine, shared, dark };
+    latest.current = { lights, mine, shared, mineCount, settled, dark };
     scene.current?.setDark(dark);
-    scene.current?.set({ lights, mine, shared });
-  }, [lights, mine, shared, dark]);
+    scene.current?.set({ lights, mine, shared, mineCount, settled });
+  }, [lights, mine, shared, mineCount, settled, dark]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -96,10 +104,10 @@ export function JarStage({
     <div className="jar-stage" data-live={live || undefined} aria-hidden="true">
       <div className="jar-still">
         {lights.map((count, n) => <StillLight key={n} at={lightHome(n)} prayerCount={count} />)}
-        {mine && <StillLight at={myLightHome(shared)} prayerCount={0} mine />}
+        {mine && <StillLight at={myLightHome(shared)} prayerCount={mineCount} mine />}
       </div>
       <canvas ref={canvas} />
-      {mine && <span className="jar-mine-label" style={place(myLightHome(shared))}>Your light</span>}
+      {mine && <span className="jar-mine-label" data-settled={settled || undefined} style={place(myLightHome(shared))}>{label}</span>}
     </div>
   );
 }

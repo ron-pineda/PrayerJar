@@ -1,6 +1,7 @@
+import { textToCheck } from '@/lib/display-name';
 import { hasPrivateLink, newPrivatePrayerId } from '@/lib/private-link';
 import { db } from '@/db';
-import { prayers, prayerInteractions, reports, users, notifications, type CategoryValue } from '@/db/schema';
+import { prayers, prayerInteractions, reports, notifications, type CategoryValue } from '@/db/schema';
 import { eq, and, or, sql, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
@@ -18,6 +19,8 @@ export type CreatePrayerInput = {
   isAnonymous: boolean;
   isUrgent: boolean;
   authorId: string | null;
+  /** What they asked to be called. */
+  displayName?: string | null;
   /** What the person picked. Leave out to let the AI choose. */
   category?: CategoryValue;
   imageUrl?: string | null;
@@ -36,7 +39,7 @@ export class ModerationError extends Error {
 
 export async function createPrayer(input: CreatePrayerInput) {
   const [moderation, categorization] = await Promise.all([
-    moderateContent(input.content),
+    moderateContent(textToCheck(input.content, input.displayName)),
     categorizePrayer(input.content),
   ]);
 
@@ -60,6 +63,7 @@ export async function createPrayer(input: CreatePrayerInput) {
       ...(input.privateLink && !input.authorId ? { id: newPrivatePrayerId() } : {}),
       content: input.content,
       isAnonymous: input.isAnonymous,
+      displayName: input.displayName ?? null,
       isUrgent: input.isUrgent,
       authorId: input.authorId,
       imageUrl: input.imageUrl ?? null,
@@ -241,7 +245,7 @@ export async function markPrayerAnswered(
 export async function updatePrayer(
   id: string,
   authorId: string,
-  fields: { content: string; isUrgent: boolean; isAnonymous: boolean },
+  fields: { content: string; isUrgent: boolean; isAnonymous: boolean; displayName?: string | null },
 ) {
   const [updated] = await db
     .update(prayers)
@@ -498,7 +502,7 @@ export async function getTestimonyById(prayerId: string) {
       answeredAt: prayers.answeredAt,
       category: prayers.category,
       isAnonymous: prayers.isAnonymous,
-      authorId: prayers.authorId,
+      displayName: prayers.displayName,
       videoUrl: prayers.videoUrl,
     })
     .from(prayers)
@@ -518,22 +522,11 @@ export async function getTestimonyById(prayerId: string) {
 
   if (!row) return null;
 
-  const { authorId, ...prayer } = row;
+  const { displayName, ...prayer } = row;
 
-  // An anonymous prayer has no public author: the page and its share metadata
-  // must not show "Shared by {first name}", so the user is never even looked
-  // up (pj-s28-17). authorId itself never leaves this function.
-  let author: { name: string | null; createdAt: Date } | null = null;
-  if (authorId && !row.isAnonymous) {
-    const [user] = await db
-      .select({ name: users.name, createdAt: users.createdAt })
-      .from(users)
-      .where(eq(users.id, authorId))
-      .limit(1);
-    if (user) {
-      author = { name: user.name ? user.name.split(' ')[0] : null, createdAt: user.createdAt };
-    }
-  }
+  // Only the name they chose for this prayer. The name on their account is
+  // never used, and never looked up (pj-s28-17).
+  const author = displayName && !row.isAnonymous ? { name: displayName } : null;
 
   return { prayer, author };
 }

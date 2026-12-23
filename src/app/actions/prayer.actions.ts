@@ -8,11 +8,11 @@ import { privateLinkPath } from '@/lib/private-link';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { headers } from 'next/headers';
 import { refreshActivityLevel } from '@/lib/progressive-disclosure';
+import { readDisplayName } from '@/lib/display-name';
 import { PRAYER_CATEGORIES, type CategoryValue } from '@/lib/utils';
 
 const submitPrayerSchema = z.object({
   content: z.string().trim().min(3, 'Please write a few words.').max(1000),
-  isAnonymous: z.boolean(),
   isUrgent: z.boolean(),
   imageUrl: z.string().url().nullable().optional(),
   audioUrl: z.string().url().nullable().optional(),
@@ -37,7 +37,6 @@ export async function submitPrayerAction(
 
   const parsed = submitPrayerSchema.safeParse({
     content: formData.get('content'),
-    isAnonymous: formData.get('isAnonymous') === 'true',
     isUrgent: formData.get('isUrgent') === 'true',
     imageUrl: formData.get('imageUrl') || null,
     audioUrl: formData.get('audioUrl') || null,
@@ -46,6 +45,9 @@ export async function submitPrayerAction(
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0].message };
   }
+
+  const called = readDisplayName(formData.get('displayName'));
+  if (!called.ok) return { success: false, error: called.error };
 
   const headersList = await headers();
   const ip = headersList.get('x-forwarded-for') ?? 'unknown';
@@ -66,6 +68,8 @@ export async function submitPrayerAction(
   try {
     const prayer = await createPrayer({
       ...parsed.data,
+      displayName: called.name,
+      isAnonymous: called.name === null,
       category: chosenCategory(formData.get('category')),
       authorId: session?.user?.id ?? null,
       privateLink: canSign,

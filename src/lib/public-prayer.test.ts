@@ -13,6 +13,7 @@ const row: Prayer = {
   authorId: 'author-secret-id',
   content: 'Please pray for my job interview',
   isAnonymous: true,
+  displayName: 'Maria',
   isUrgent: false,
   category: 'work_career',
   tags: ['work'],
@@ -48,6 +49,11 @@ describe('toPublicPrayer (pj-s28-17)', () => {
       expect(out).not.toHaveProperty(key);
     }
     expect(JSON.stringify(out)).not.toContain('author-secret-id');
+  });
+
+  it('gives the name someone asked to be called, unless they are now anonymous', () => {
+    expect(toPublicPrayer({ ...row, isAnonymous: false }).displayName).toBe('Maria');
+    expect(toPublicPrayer(row).displayName).toBeNull();
   });
 
   it('the fixture covers every prayers column, so the check above is complete', () => {

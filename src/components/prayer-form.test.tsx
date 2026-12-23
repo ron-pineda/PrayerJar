@@ -75,6 +75,15 @@ describe('PrayerForm crisis help', () => {
     expect(pending).toHaveBeenLastCalledWith(false);
   });
 
+  it('asks what to call them, and it can be left empty', async () => {
+    h.submit.mockResolvedValue({ success: true, prayerId: 'p1', showHelp: false, privatePath: null });
+    render(<PrayerForm />);
+    fireEvent.change(screen.getByLabelText(/what should we call you/i), { target: { value: 'Maria' } });
+    share();
+    await vi.waitFor(() => expect(h.submit).toHaveBeenCalled());
+    expect((h.submit.mock.calls[0][0] as FormData).get('displayName')).toBe('Maria');
+  });
+
   it('lets someone say very little', () => {
     render(<PrayerForm />);
     expect((screen.getByLabelText(/prayer request/i) as HTMLTextAreaElement).minLength).toBeLessThanOrEqual(3);

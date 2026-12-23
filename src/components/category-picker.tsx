@@ -1,44 +1,23 @@
 import Link from 'next/link';
 import { PRAYER_CATEGORIES } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
-import { CATEGORY_ICONS } from '@/lib/category-icons';
-import { Star } from 'lucide-react';
+
+const TOPIC = 'inline-flex min-h-11 items-center rounded-full border px-4 text-base hover:bg-accent';
 
 export function CategoryPicker({ urgentOnly = false }: { urgentOnly?: boolean }) {
-  const AnyIcon = CATEGORY_ICONS.any;
+  const urgent = urgentOnly ? '?urgent=1' : '';
   return (
-    <div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 mb-4">
-        <Link href={`/pray/any${urgentOnly ? '?urgent=1' : ''}`}>
-          <Card className="cursor-pointer hover:bg-accent transition-colors h-full">
-            <CardContent className="flex flex-col items-center justify-center p-4 text-center">
-              <AnyIcon className="h-6 w-6 text-amber-600 mb-1" aria-hidden="true" />
-              <span className="text-sm font-medium">Any</span>
-            </CardContent>
-          </Card>
-        </Link>
-        {PRAYER_CATEGORIES.map((cat) => {
-          const Icon = CATEGORY_ICONS[cat.value] ?? Star;
-          return (
-            <Link key={cat.value} href={`/pray/${cat.value}${urgentOnly ? '?urgent=1' : ''}`}>
-              <Card className="cursor-pointer hover:bg-accent transition-colors h-full">
-                <CardContent className="flex flex-col items-center justify-center p-4 text-center">
-                  <Icon className="h-6 w-6 text-amber-600 mb-1" aria-hidden="true" />
-                  <span className="text-sm font-medium">{cat.label}</span>
-                </CardContent>
-              </Card>
-            </Link>
-          );
-        })}
+    <div className="space-y-3 pt-3">
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/pray/any${urgent}`} className={TOPIC}>Any topic</Link>
+        {PRAYER_CATEGORIES.map((cat) => (
+          <Link key={cat.value} href={`/pray/${cat.value}${urgent}`} className={TOPIC}>{cat.label}</Link>
+        ))}
       </div>
-
-      <div className="flex items-center gap-2 text-sm">
-        <Link
-          href={urgentOnly ? '/pray' : '/pray?urgent=1'}
-          className="text-muted-foreground underline underline-offset-4"
-        >
-          {urgentOnly ? 'Show all requests' : 'Show urgent requests only'}
+      <div className="flex flex-wrap gap-x-6">
+        <Link href={urgentOnly ? '/pray' : '/pray?urgent=1'} className="py-2 underline underline-offset-4">
+          {urgentOnly ? 'Show all prayers' : 'Show urgent prayers only'}
         </Link>
+        <Link href="/browse" className="py-2 underline underline-offset-4">See them as a list</Link>
       </div>
     </div>
   );

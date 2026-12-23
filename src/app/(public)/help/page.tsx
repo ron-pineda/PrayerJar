@@ -54,19 +54,19 @@ const SECTIONS: Section[] = [
     faqs: [
       {
         q: 'How do I pray for someone?',
-        a: 'Browse the prayer feed on the main page or visit /pray. Tap any request and press the "I prayed for this" button. The person who submitted it will receive a notification that someone interceded on their behalf.',
+        a: 'Open Pray. You will see one person at a time. Read what they wrote, pray, then press "I prayed". If they have an account, they get a notification that someone prayed.',
       },
       {
         q: 'Will the person know who prayed for them?',
-        a: 'They will receive a notification that someone prayed, but your identity is kept anonymous by default. This keeps the focus on the prayer, not the person praying.',
+        a: 'Only if you write your prayer down and sign it. You need to be signed in to sign it, and only your first name is shown.',
       },
       {
         q: "What if I don't know what to pray?",
-        a: 'Just read the request and speak from your heart — or simply tap "I prayed for this" as an act of solidarity. Every tap matters to the person who asked.',
+        a: 'Read what they wrote and talk to God about it in your own words. A Bible verse is shown with each prayer if it helps you begin. Short prayers are fine.',
       },
       {
         q: 'Can I leave a message for someone?',
-        a: 'Yes. On any prayer request you can leave an encouraging message. The request author will be notified. Keep messages uplifting and focused on the person\'s need.',
+        a: 'Yes. After you press "I prayed" you can write down the prayer you prayed, and only the person who asked can read it. It is offered when they have a way to come back and see it.',
       },
     ],
   },
@@ -85,7 +85,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: 'Can I keep my request private?',
-        a: 'Not yet. Anyone who visits the site can read a prayer you post. Your name is not shown beside it, and we ask search engines not to list prayer pages. Messages people write to you after praying are shown only to you.',
+        a: 'Not yet. Anyone who visits the site can read a prayer you post. Your name is shown only if you give one, and we ask search engines not to list prayer pages. Messages people write to you after praying are shown only to you.',
       },
       {
         q: 'What is the Prayer Partner feature?',
