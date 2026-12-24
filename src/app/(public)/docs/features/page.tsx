@@ -38,7 +38,7 @@ const FEATURES: FeatureCategory[] = [
       { name: 'Video prayers', desc: 'Submit a short video prayer request.' },
       { name: 'Share how you are now', desc: 'Add a few words later, so the people praying for you know how you are.' },
       { name: 'Mark as answered', desc: 'When your prayer is answered, mark it and optionally share a testimony.' },
-      { name: 'Testimony stories', desc: "Tell your story of how God answered — shown on the Lights Released wall." },
+      { name: 'Testimony stories', desc: "Tell your story of how God answered — shown with the answered prayers." },
     ],
   },
   {
@@ -61,7 +61,7 @@ const FEATURES: FeatureCategory[] = [
   {
     category: 'Community & Discovery',
     emoji: '🌍',
-    subtitle: 'Browse, filter, and celebrate answered prayers together.',
+    subtitle: 'Browse prayers and celebrate the answered ones together.',
     borderColor: 'border-emerald-500/30',
     numBg: 'bg-emerald-500/10',
     numText: 'text-emerald-500',
@@ -70,9 +70,8 @@ const FEATURES: FeatureCategory[] = [
       { name: 'Community prayer feed', desc: 'Browse active requests from around the world — no account required.' },
       { name: 'Category filter', desc: 'Filter the feed by prayer category.' },
       { name: 'Pray by category page', desc: 'Dedicated pages for each category with focused browsing.' },
-      { name: 'Lights Released wall', desc: 'A public wall of answered prayers and testimonies to celebrate together.' },
+      { name: 'Answered prayers', desc: 'A night sky with one star for every answered prayer. Open a star to read what happened.' },
       { name: 'World Prayer map', desc: 'See prayers plotted on a globe by geographic origin.' },
-      { name: 'Praise Wall', desc: 'Animated visualization of recent lights released.' },
       { name: 'Prayer Jar animation', desc: 'The homepage jar fills up as more prayers are submitted — visual community signal.' },
       { name: 'Live praying-now counter', desc: 'Shows how many people are actively praying right now.' },
     ],

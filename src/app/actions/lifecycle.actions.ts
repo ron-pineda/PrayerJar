@@ -3,17 +3,21 @@
 import { auth } from '@/lib/auth';
 import { readDisplayName, textToCheck } from '@/lib/display-name';
 import { markPrayerAnswered, deletePrayer, updatePrayer } from '@/services/prayer.service';
+import { ourBlobUrls } from '@/services/blob-cleanup';
 import { moderateContent } from '@/services/ai.service';
 import { checkPublicText } from '@/services/public-text';
 import { logModerationRejection } from '@/services/moderation-log.service';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
+// Uploads are checked on the way in, so a file from anywhere else is not.
+const ownUpload = z.string().refine((url) => ourBlobUrls([url]).length === 1, 'Please add the file again.');
+
 const answeredSchema = z.object({
   prayerId: z.string().uuid(),
   testimony: z.string().max(2000).optional(),
-  imageUrl: z.string().url().nullable().optional(),
-  videoUrl: z.string().url().nullable().optional(),
+  imageUrl: ownUpload.nullable().optional(),
+  videoUrl: ownUpload.nullable().optional(),
   videoDurationSeconds: z.coerce.number().int().min(0).nullable().optional(),
 });
 

@@ -41,7 +41,7 @@ export default function PrivacyPage() {
           <h2 className="text-base font-semibold text-foreground mb-2">Data retention</h2>
           <p>
             A prayer request stays on the prayer wall until you mark it answered or delete it.
-            Answered prayers move to the praise wall. Some older requests were posted under our
+            Answered prayers move to the Answered Prayers page, where anyone can read them. Some older requests were posted under our
             old 30-day rule and were hidden from the wall when their 30 days ended. They are
             still saved in your account. If you would like one back on the wall, email us.
           </p>

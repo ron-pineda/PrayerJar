@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -6,6 +7,7 @@ import { JesusInvitation } from '@/components/jesus-invitation';
 import { ReportPrayer } from '@/components/report-prayer';
 import { SharedPrayer } from '@/components/shared-prayer';
 import { YourPrayer } from '@/components/your-prayer';
+import { howAnswered } from '@/lib/answered-sky';
 import { auth } from '@/lib/auth';
 import { firstName } from '@/lib/first-name';
 import { MAX_LIGHTS } from '@/lib/jar-layout';
@@ -13,6 +15,7 @@ import { hasPrivateLink } from '@/lib/private-link';
 import { toPublicPrayer } from '@/lib/public-prayer';
 import { PRAYER_CATEGORIES } from '@/lib/utils';
 import { getJar } from '@/services/homepage.service';
+import { ourBlobUrls } from '@/services/blob-cleanup';
 import { getMessagesForAuthor } from '@/services/interaction.service';
 import { getPublicPrayerById } from '@/services/prayer.service';
 import { getLatestUpdate, getUpdates } from '@/services/your-prayer.service';
@@ -52,6 +55,7 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
   const [row, session] = await Promise.all([getPublicPrayerById(id), auth()]);
   if (!row) notFound();
 
+  const [video] = ourBlobUrls([row.videoUrl]);
   const userId = session?.user?.id;
   if (userId && userId === row.authorId) {
     const [messages, updates] = await Promise.all([getMessagesForAuthor(userId, row.id), getUpdates([row.id])]);
@@ -59,7 +63,7 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
       <main className="mx-auto max-w-xl space-y-10 px-5 py-12">
         <YourPrayer
           only
-          prayer={{ ...toPublicPrayer(row), displayName: row.displayName, audioUrl: row.audioUrl, isPublic: true }}
+          prayer={{ ...toPublicPrayer(row), displayName: row.displayName, audioUrl: row.audioUrl, testimony: howAnswered(row), videoUrl: video, isPublic: true }}
           updates={updates}
           messages={messages}
         />
@@ -70,6 +74,7 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
   }
 
   const prayer = toPublicPrayer(row);
+  const story = howAnswered(prayer);
 
   if (prayer.status === 'answered') {
     return (
@@ -78,12 +83,18 @@ export default async function SharedPrayerPage({ params }: { params: Promise<{ i
           {prayer.displayName ? `${prayer.displayName}'s prayer was answered` : 'This prayer was answered'}
         </h1>
         <blockquote className="font-words whitespace-pre-wrap break-words text-2xl leading-relaxed">{prayer.content}</blockquote>
-        {prayer.testimony && (
+        {story && (
           <div className="space-y-1">
-            <p className="text-sm text-muted-foreground">How it was answered</p>
-            <p className="font-words whitespace-pre-wrap break-words text-lg leading-relaxed">{prayer.testimony}</p>
+            <p className="text-sm text-muted-foreground">What happened</p>
+            <p className="font-words whitespace-pre-wrap break-words text-lg leading-relaxed">{story}</p>
           </div>
         )}
+        {prayer.imageUrl && (
+          <div className="relative h-64 w-full">
+            <Image src={prayer.imageUrl} alt="Shared with this prayer" fill sizes="(max-width: 640px) 100vw, 36rem" className="rounded-2xl object-cover" />
+          </div>
+        )}
+        {video && <video controls src={video} className="w-full rounded-2xl" />}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <Button size="lg" className="h-12 px-6 text-base" render={<Link href="/pray" />}>Pray for someone</Button>
           <Link href="/praise-wall" className="py-3 text-base underline underline-offset-4">More answered prayers</Link>

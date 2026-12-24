@@ -32,7 +32,7 @@ const BADGE_LABELS: Record<BadgeType, { name: string; description: string }> = {
   faithful: { name: 'Faithful', description: '7-day prayer streak.' },
   devoted: { name: 'Devoted', description: '30-day prayer streak.' },
   witness: { name: 'Witness', description: 'Your prayer was answered!' },
-  testimony: { name: 'Testimony', description: 'You shared your testimony on the Praise Wall.' },
+  testimony: { name: 'Testimony', description: 'You shared your testimony with the answered prayers.' },
   community_builder: { name: 'Community Builder', description: 'First prayer in a group room.' },
   donor: { name: 'Donor', description: 'You made a donation to PrayerJar. Thank you!' },
 };

@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '@/db';
-import { users, prayers, prayerInteractions, reports } from '@/db/schema';
+import { users, prayers, prayerInteractions, reports, groups } from '@/db/schema';
 
 const h = vi.hoisted(() => ({ moderate: vi.fn().mockResolvedValue({ safe: true, selfHarm: false }) }));
 vi.mock('@/services/ai.service', () => ({ moderateContent: h.moderate, categorizePrayer: vi.fn() }));
@@ -12,7 +12,7 @@ vi.mock('@/services/email.service', () => ({ sendPrayerNotificationEmail: vi.fn(
 vi.mock('@/services/badge.service', () => ({ evaluateBadgesForUser: vi.fn().mockResolvedValue([]), updateStreak: vi.fn().mockResolvedValue(undefined) }));
 
 import { addMessage, getMessagesForAuthor, getMessagesForPrivatePrayer, prayForRequest } from '@/services/interaction.service';
-import { deletePrivatePrayer, getAnsweredPrayersFiltered, getPrivatePrayer, getRandomPrayer, searchPrayers } from '@/services/prayer.service';
+import { deletePrivatePrayer, getAnsweredSky, getPrivatePrayer, getRandomPrayer, searchPrayers } from '@/services/prayer.service';
 import { newPrivatePrayerId } from '@/lib/private-link';
 import { deleteUserAccount } from '@/services/account.service';
 
@@ -120,9 +120,25 @@ describe('nobody is left waiting', () => {
     const recent = await prayer(null, { content: tag, createdAt: day(9), status: 'active' });
     expect((await searchPrayers({ query: tag })).map((r) => r.id)).toEqual([recent, old]);
 
-    const first = await prayer(null, { content: tag, createdAt: day(1), answeredAt: day(20), status: 'answered' });
-    const second = await prayer(null, { content: tag, createdAt: day(2), answeredAt: day(10), status: 'answered' });
-    const wall = (await getAnsweredPrayersFiltered('all')).filter((r) => r.content === tag).map((r) => r.id);
+    const first = await prayer(null, { content: tag, createdAt: day(1), answeredAt: new Date(Date.UTC(2099, 0, 2)), status: 'answered' });
+    const second = await prayer(null, { content: tag, createdAt: day(2), answeredAt: new Date(Date.UTC(2099, 0, 1)), status: 'answered' });
+    const wall = (await getAnsweredSky(1)).prayers.filter((r) => r.content === tag).map((r) => r.id);
     expect(wall).toEqual([first, second]);
+  });
+
+  it('counts only the answered prayers a visitor can open', async () => {
+    const before = (await getAnsweredSky(1)).total;
+    const shown = await prayer(null, { status: 'answered', answeredAt: new Date() });
+    const removed = await prayer(null, { status: 'answered', answeredAt: new Date() });
+    await db.insert(reports).values({ prayerId: removed, reason: 'other', status: 'reviewed' });
+    const owner = await user('Olive Owner');
+    const [group] = await db.insert(groups).values({ name: 'qa', createdBy: owner, inviteCode: crypto.randomUUID() }).returning({ id: groups.id });
+    const inGroup = await prayer(owner, { status: 'answered', answeredAt: new Date(), groupId: group.id });
+    const sky = await getAnsweredSky(1);
+    expect(sky.prayers.map((p) => p.id)).not.toContain(inGroup);
+    expect(sky.total).toBe(before + 1);
+    expect(sky.prayers.map((p) => p.id)).toContain(shown);
+    expect(sky.prayers.map((p) => p.id)).not.toContain(removed);
+    await db.delete(reports).where(eq(reports.prayerId, removed));
   });
 });

@@ -23,8 +23,7 @@ import {
   getPublicPrayerById,
   getPrayerById,
   getTestimonyById,
-  getAnsweredPrayers,
-  getAnsweredPrayersFiltered,
+  getAnsweredSky,
 } from './prayer.service';
 import { getPrayersUserPrayedFor } from './interaction.service';
 import { getAdoptedPrayers } from './adoption.service';
@@ -38,7 +37,7 @@ let whereClauses: SQL[] = [];
 function installDbMock(rows: unknown[]) {
   whereClauses = [];
   const chain: Record<string, unknown> = {};
-  for (const method of ['select', 'from', 'orderBy', 'limit', 'innerJoin', 'groupBy']) {
+  for (const method of ['select', 'from', 'orderBy', 'limit', 'offset', 'innerJoin', 'groupBy']) {
     chain[method] = vi.fn(() => chain);
   }
   chain.where = vi.fn((cond: SQL) => {
@@ -125,8 +124,7 @@ describe('public reads hide content removed by moderation (pj-s28-15)', () => {
 
   it('praise wall queries exclude removed content', async () => {
     installDbMock([]);
-    await getAnsweredPrayers();
-    await getAnsweredPrayersFiltered('month');
+    await getAnsweredSky(1);
     expect(whereClauses).toHaveLength(2);
     for (const cond of whereClauses) {
       expect(rendered(cond)).toMatch(MODERATION_GUARD);
@@ -226,9 +224,9 @@ describe("lists of other people's prayers carry nothing hidden", () => {
 describe('praise wall returns the public shape (pj-s28-17)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('getAnsweredPrayersFiltered strips authorId, coordinates and scoping ids', async () => {
+  it('getAnsweredSky strips authorId, coordinates and scoping ids', async () => {
     installDbMock([fullRow]);
-    const rows = await getAnsweredPrayersFiltered('all');
+    const { prayers: rows } = await getAnsweredSky(1);
     expect(rows).toHaveLength(1);
     for (const key of PRIVATE_KEYS) expect(rows[0]).not.toHaveProperty(key);
     expect(rows[0]).toMatchObject({ id: 'p1', content: fullRow.content, testimonyStory: 'She recovered.' });

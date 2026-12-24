@@ -1,9 +1,10 @@
+import { SKY_SIZE } from '@/lib/answered-sky';
 import { textToCheck } from '@/lib/display-name';
 import { hasPrivateLink, newPrivatePrayerId } from '@/lib/private-link';
 import { isUuid } from '@/lib/uuid';
 import { db } from '@/db';
 import { prayers, prayerInteractions, reports, notifications, type CategoryValue } from '@/db/schema';
-import { eq, and, or, sql, getTableColumns, gt, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
+import { eq, and, or, sql, getTableColumns, desc, isNull, isNotNull, ne, notInArray, inArray, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { addDays } from 'date-fns';
 import { categorizePrayer, moderateContent } from './ai.service';
@@ -389,18 +390,6 @@ export async function expireOverduePrayers() {
     .returning();
 }
 
-export async function getAnsweredPrayers(category?: CategoryValue) {
-  // Praise wall: hide anything moderation removed (pj-s28-15).
-  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId), notRemovedByModeration];
-  if (category) conditions.push(eq(prayers.category, category));
-
-  return db
-    .select()
-    .from(prayers)
-    .where(and(...conditions))
-    .orderBy(prayers.createdAt);
-}
-
 export async function searchPrayers(opts: {
   query?: string;
   category?: CategoryValue | 'any';
@@ -443,35 +432,16 @@ export async function searchPrayers(opts: {
     .offset(offset);
 }
 
-export async function getAnsweredPrayersFiltered(
-  period: 'week' | 'month' | 'all',
-  category?: CategoryValue,
-) {
-  // Praise wall: hide anything moderation removed (pj-s28-15).
-  const conditions = [eq(prayers.status, 'answered'), isNull(prayers.groupId), notRemovedByModeration];
-  if (category) conditions.push(eq(prayers.category, category));
-
-  if (period === 'week') {
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    conditions.push(gt(prayers.answeredAt, weekAgo));
-  } else if (period === 'month') {
-    const monthAgo = new Date();
-    monthAgo.setDate(monthAgo.getDate() - 30);
-    conditions.push(gt(prayers.answeredAt, monthAgo));
-  }
-  // 'all' — no date filter
-
-  const rows = await db
-    .select()
-    .from(prayers)
-    .where(and(...conditions))
-    .orderBy(desc(prayers.answeredAt));
-
-  // The praise wall hands these rows to a client component and returns them
-  // from a server action, so they must be the public shape: no authorId, no
-  // coordinates (pj-s28-17).
-  return rows.map(toPublicPrayer);
+/** One page of the answered sky, newest first, and how many there are in all. */
+export async function getAnsweredSky(page: number) {
+  const inSky = and(eq(prayers.status, 'answered'), isNull(prayers.groupId), notRemovedByModeration);
+  const [rows, [counted]] = await Promise.all([
+    db.select().from(prayers).where(inSky).orderBy(desc(prayers.answeredAt), desc(prayers.id)).limit(SKY_SIZE).offset((page - 1) * SKY_SIZE),
+    db.select({ total: sql<number>`count(*)::int` }).from(prayers).where(inSky),
+  ]);
+  // These go to a client component, so they must be the public shape: no
+  // authorId, no coordinates (pj-s28-17).
+  return { prayers: rows.map(toPublicPrayer), total: counted?.total ?? 0 };
 }
 
 

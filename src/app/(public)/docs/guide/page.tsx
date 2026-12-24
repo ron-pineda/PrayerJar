@@ -160,11 +160,11 @@ const SECTIONS: Section[] = [
       },
       {
         heading: 'Share your testimony (optional)',
-        body: "Write a short story of what happened. This becomes a testimony card that others can read on the Lights Released wall.",
+        body: "Write a short story of what happened. Others can read it with the answered prayers.",
       },
       {
         heading: 'A light is released',
-        body: "Your prayer joins the Lights Released wall — a public celebration of God's faithfulness. The community rejoices with you.",
+        body: "Your prayer becomes a star in the sky of answered prayers, where anyone can read it and thank God with you.",
       },
     ],
   },

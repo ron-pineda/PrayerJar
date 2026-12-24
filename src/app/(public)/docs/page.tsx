@@ -135,7 +135,7 @@ export default async function DocsOverviewPage() {
               step: 3,
               Icon: Sun,
               title: 'Release a Light',
-              body: 'When your prayer is answered, mark it as testimony. A light joins the Lights Released wall for the whole community to celebrate.',
+              body: 'When your prayer is answered, mark it answered. It becomes a star in the sky of answered prayers, where anyone can read what happened.',
               numBg: 'bg-primary',
             },
           ].map(({ step, Icon, title, body, numBg }, idx, arr) => (

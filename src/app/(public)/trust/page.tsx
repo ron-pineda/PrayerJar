@@ -76,7 +76,7 @@ export default function TrustPage() {
           <div className="space-y-4 text-sm text-muted-foreground">
             <p>
               If your prayer is answered, you can mark it as answered. It moves off the active
-              feed and onto the Praise Wall — a quiet record of something good that happened. You
+              feed and joins the answered prayers — a quiet record of something good that happened. You
               are in control of that transition.
             </p>
             <p>

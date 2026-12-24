@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { JesusInvitation } from '@/components/jesus-invitation';
 import { YourPrayer } from '@/components/your-prayer';
 import { auth } from '@/lib/auth';
+import { howAnswered } from '@/lib/answered-sky';
+import { ourBlobUrls } from '@/services/blob-cleanup';
 import { getMessagesForAuthor } from '@/services/interaction.service';
 import { getPrayersByAuthor } from '@/services/prayer.service';
 import { getUpdates } from '@/services/your-prayer.service';
@@ -58,7 +60,7 @@ export default async function MyPrayersPage() {
             prayer={{
               id: prayer.id, content: prayer.content, displayName: prayer.displayName, isAnonymous: prayer.isAnonymous,
               isUrgent: prayer.isUrgent, prayerCount: prayer.prayerCount, status: prayer.status, createdAt: prayer.createdAt,
-              imageUrl: prayer.imageUrl, audioUrl: prayer.audioUrl, testimony: prayer.testimony, isPublic: prayer.isPublic, inGroup: prayer.groupId !== null,
+              imageUrl: prayer.imageUrl, audioUrl: prayer.audioUrl, testimony: howAnswered(prayer), videoUrl: ourBlobUrls([prayer.videoUrl])[0], isPublic: prayer.isPublic, inGroup: prayer.groupId !== null,
             }}
             updates={updates.filter((u) => u.prayerId === prayer.id)}
             messages={messages.filter((m) => m.prayerId === prayer.id)}

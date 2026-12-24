@@ -77,3 +77,17 @@ describe('someone in danger is always offered help', () => {
     expect(await edit('Maria')).toMatchObject({ success: false, showHelp: true });
   });
 });
+
+it.each(['imageUrl', 'videoUrl'])('refuses a %s that did not come through our own upload', async (field) => {
+  h.moderate.mockResolvedValue({ safe: true, selfHarm: false });
+  h.answered.mockReset().mockResolvedValue(true);
+  const send = (url: string) => {
+    const form = new FormData();
+    form.set('prayerId', crypto.randomUUID());
+    form.set(field, url);
+    return markAnsweredAction(form);
+  };
+  expect((await send('https://evil.example/tracker.mp4')).success).toBe(false);
+  expect(h.answered).not.toHaveBeenCalled();
+  expect((await send('https://abc.public.blob.vercel-storage.com/x')).success).toBe(true);
+});

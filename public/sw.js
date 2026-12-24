@@ -1,5 +1,5 @@
-const CACHE = 'prayerjar-v1';
-const SHELL = ['/', '/pray', '/praise-wall', '/about', '/trust'];
+const CACHE = 'prayerjar-v2';
+const SHELL = ['/', '/pray', '/about', '/trust'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));

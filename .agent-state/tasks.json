@@ -7710,13 +7710,57 @@
     "id": "pj-s29-group-delete-check",
     "sprint": "29",
     "title": "Check production for groups deleted before the privacy fix",
-    "status": "proposed",
+    "status": "in-progress",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "Prayers from groups deleted earlier may be public. group_id is gone, so they cannot be identified for certain. Needs Ron to agree how to check.",
-    "notes": [],
+    "notes": [
+      "2026-12-23: Ron is not sure whether a group was ever deleted. scripts/check-deleted-group-prayers.mjs (read-only) is ready for Ron to run on production."
+    ],
     "created_at": "2026-12-23T20:03:53.054Z",
-    "last_touched": "2026-12-23T20:03:53.054Z",
+    "last_touched": "2026-12-24T03:43:22.458Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-answered-sky",
+    "sprint": "29",
+    "title": "Answered Prayers as a night sky, one star per answered prayer",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "Replaces the Lights Released wall and /testimony/[id]. Design: docs/superpowers/specs/2026-12-23-v1-look-and-home-design.md",
+    "notes": [
+      "2026-12-23: 840 unit and 22 database tests pass, build OK, browser walk passed on the QA copy. Reviewer round 1 findings fixed. Waiting for Ron to see the page.",
+      "2026-12-23: Reviewer approved after one round of fixes. Not released: waiting for Ron to approve the page, then push. No migration."
+    ],
+    "created_at": "2026-12-24T03:43:22.458Z",
+    "last_touched": "2026-12-24T03:43:38.828Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-own-blob-store",
+    "sprint": "29",
+    "title": "Accept media only from our exact Blob store",
+    "status": "proposed",
+    "assigned_to": "Backend",
+    "priority": "medium",
+    "description": "blob-cleanup.ts ourBlobUrls accepts any Vercel Blob store, so a file could skip our upload checks. Match our own store hostname. Found by Reviewer.",
+    "notes": [],
+    "created_at": "2026-12-24T03:43:38.828Z",
+    "last_touched": "2026-12-24T03:43:38.828Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-admin-media",
+    "sprint": "29",
+    "title": "Show reported photos and videos in the admin queue",
+    "status": "proposed",
+    "assigned_to": "Frontend",
+    "priority": "medium",
+    "description": "admin/queue shows only text, so a prayer reported for its photo looks harmless. Found by Reviewer.",
+    "notes": [],
+    "created_at": "2026-12-24T03:43:38.828Z",
+    "last_touched": "2026-12-24T03:43:38.828Z",
     "blockers": []
   }
 ]

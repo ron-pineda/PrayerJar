@@ -26,7 +26,7 @@ const PrayerDeleteDialog = dynamic(() => import('./prayer-delete-dialog').then((
 export type OwnPrayer = Pick<
   Prayer,
   'id' | 'content' | 'displayName' | 'isAnonymous' | 'isUrgent' | 'prayerCount' | 'status' | 'createdAt' | 'imageUrl' | 'audioUrl' | 'testimony'
-> & { /** False when it expired or was removed. */ isPublic: boolean; /** Shared with a group, so only its members see it. */ inGroup?: boolean };
+> & { /** False when it expired or was removed. */ isPublic: boolean; /** Shared with a group, so only its members see it. */ inGroup?: boolean; videoUrl?: string };
 
 const ago = (date: Date | string) => formatDistanceToNow(new Date(date), { addSuffix: true });
 const LINK = 'py-2 text-base underline underline-offset-4 disabled:opacity-50';
@@ -162,7 +162,7 @@ export function YourPrayer({
           <p className="text-lg leading-relaxed">Thank God with us. People in your group can see it.</p>
         ) : answered ? (
           <p className="text-lg leading-relaxed">
-            Thank God with us. It is now with the other <Link href="/praise-wall" className="underline underline-offset-4">answered prayers</Link>.
+            Thank God with us. It is now with the other <Link href={`/praise-wall?star=${prayer.id}`} className="underline underline-offset-4">answered prayers</Link>.
           </p>
         ) : prayer.prayerCount === 0 ? (
           <p className="text-lg leading-relaxed">
@@ -193,6 +193,8 @@ export function YourPrayer({
           <p className="font-words whitespace-pre-wrap break-words text-lg leading-relaxed">{prayer.testimony}</p>
         </div>
       )}
+
+      {answered && prayer.videoUrl && <video controls src={prayer.videoUrl} className="w-full rounded-2xl" />}
 
       {updates.length > 0 && (
         <ul aria-label="How you have been since" className="space-y-4">

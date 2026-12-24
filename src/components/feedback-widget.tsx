@@ -118,7 +118,7 @@ export function FeedbackWidget() {
 
   // Not over the words on Home, and never on a private link: feedback saves the
   // page address, and there the address is the key.
-  if (['/', '/pray', '/my-prayers'].includes(pathname) || /^\/(yours|pray|p)\//.test(pathname)) return null;
+  if (['/', '/pray', '/my-prayers', '/praise-wall'].includes(pathname) || /^\/(yours|pray|p)\//.test(pathname)) return null;
 
   return (
     <>

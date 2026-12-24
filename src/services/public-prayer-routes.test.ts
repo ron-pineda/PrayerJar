@@ -37,7 +37,6 @@ import {
 } from '@/services/prayer.service';
 import { GET as apiRandom } from '@/app/api/v1/prayers/random/route';
 import { GET as apiSearch } from '@/app/api/v1/prayers/search/route';
-import TestimonyPage from '@/app/(public)/testimony/[id]/page';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GET as apiGet } from '@/app/api/v1/prayers/[id]/route';
 import { GET as apiTestimony } from '@/app/api/v1/prayers/[id]/testimony/route';
@@ -169,37 +168,33 @@ describe('public prayer JSON is whitelisted (pj-s28-17)', () => {
   });
 });
 
-describe('/testimony/[id] respects isAnonymous (pj-s28-17)', () => {
+describe('/p/[id] tells an answered prayer (old /testimony links land here)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  const testimony = {
-    id: 't1',
-    content: 'Pray for my son',
-    testimonyStory: 'He came home.',
-    answeredAt: new Date('2026-02-01'),
-    category: 'family',
-    videoUrl: null,
+  const answered = {
+    ...leakyRow, status: 'answered', answeredAt: new Date('2026-02-01'), displayName: 'Ruth',
+    testimony: 'short', testimonyStory: 'He came home.', videoUrl: null,
+  };
+  const page = async (row: object) => {
+    vi.mocked(getPublicPrayerById).mockResolvedValue(row as never);
+    return renderToStaticMarkup(await SharedPrayerPage(params('p1')));
   };
 
-  it('does not show "Shared by" on an anonymous prayer', async () => {
-    // Even if a name slipped through, the page must not print it.
-    vi.mocked(getTestimonyById).mockResolvedValue({
-      prayer: { ...testimony, isAnonymous: true },
-      author: { name: 'Ruth', createdAt: new Date() },
-    } as never);
-    const html = renderToStaticMarkup(await TestimonyPage(params('t1')));
-    expect(html).not.toContain('Shared by');
+  it('shows the longer story, and never the name on an anonymous prayer', async () => {
+    const html = await page(answered);
+    expect(html).toContain('He came home.');
     expect(html).not.toContain('Ruth');
+    expectNoPrivateFields(html);
   });
 
-  it('shows the first name on a named prayer', async () => {
-    vi.mocked(getTestimonyById).mockResolvedValue({
-      prayer: { ...testimony, isAnonymous: false },
-      author: { name: 'Ruth', createdAt: new Date() },
-    } as never);
-    const html = renderToStaticMarkup(await TestimonyPage(params('t1')));
-    expect(html).toContain('Shared by');
-    expect(html).toContain('Ruth');
+  it('plays a video only from our own uploads', async () => {
+    const ours = 'https://abc.public.blob.vercel-storage.com/v.mp4';
+    expect(await page({ ...answered, videoUrl: ours })).toContain(ours);
+    expect(await page({ ...answered, videoUrl: 'https://evil.example/v.mp4' })).not.toContain('evil.example');
+  });
+
+  it('shows the name they chose', async () => {
+    expect(await page({ ...answered, isAnonymous: false })).toContain('Ruth');
   });
 });
 

@@ -72,7 +72,7 @@ const FEATURES = [
     icon: CheckSquare,
     title: 'Answered prayers do not stop for review yet.',
     description:
-      'When a member marks a prayer answered and writes a testimony, it publishes straight to the public praise wall today. It does not wait for you. The approval screen is hidden for now, because nothing ever arrives in it.',
+      'When a member marks a prayer answered and writes a testimony, it publishes straight to the public Answered Prayers page today. It does not wait for you. The approval screen is hidden for now, because nothing ever arrives in it.',
     notYet: 'Testimony review is not available yet. Testimonies publish unreviewed.',
   },
   {
