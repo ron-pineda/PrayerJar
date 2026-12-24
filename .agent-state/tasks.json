@@ -7710,15 +7710,16 @@
     "id": "pj-s29-group-delete-check",
     "sprint": "29",
     "title": "Check production for groups deleted before the privacy fix",
-    "status": "in-progress",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "high",
     "description": "Prayers from groups deleted earlier may be public. group_id is gone, so they cannot be identified for certain. Needs Ron to agree how to check.",
     "notes": [
-      "2026-12-23: Ron is not sure whether a group was ever deleted. scripts/check-deleted-group-prayers.mjs (read-only) is ready for Ron to run on production."
+      "2026-12-23: Ron is not sure whether a group was ever deleted. scripts/check-deleted-group-prayers.mjs (read-only) is ready for Ron to run on production.",
+      "2026-12-23: Ron ran the check on production: 2 groups, 0 prayers in groups, 13 public prayers, no match. It cannot prove there were none."
     ],
     "created_at": "2026-12-23T20:03:53.054Z",
-    "last_touched": "2026-12-24T03:43:22.458Z",
+    "last_touched": "2026-12-24T03:46:54.523Z",
     "blockers": []
   },
   {
