@@ -10,9 +10,8 @@ function makeReq() {
 }
 
 // ── Spy refs (vi.hoisted so they're available inside vi.mock factories) ──
-const { mockSelectChain, mockUpdateChain, mockSendWelcome2, mockSendWelcome3, mockSendChurchWelcome2, mockSendChurchWelcome3 } = vi.hoisted(() => {
+const { mockSelectChain, mockUpdateChain, mockSendWelcome2, mockSendChurchWelcome2, mockSendChurchWelcome3 } = vi.hoisted(() => {
   const mockSendWelcome2 = vi.fn().mockResolvedValue(undefined);
-  const mockSendWelcome3 = vi.fn().mockResolvedValue(undefined);
   const mockSendChurchWelcome2 = vi.fn().mockResolvedValue(undefined);
   const mockSendChurchWelcome3 = vi.fn().mockResolvedValue(undefined);
 
@@ -43,7 +42,7 @@ const { mockSelectChain, mockUpdateChain, mockSendWelcome2, mockSendWelcome3, mo
   const mockUpdate = vi.fn().mockReturnValue({ set: mockUpdateSet });
   const mockUpdateChain = { update: mockUpdate };
 
-  return { mockSelectChain, mockUpdateChain, mockSendWelcome2, mockSendWelcome3, mockSendChurchWelcome2, mockSendChurchWelcome3 };
+  return { mockSelectChain, mockUpdateChain, mockSendWelcome2, mockSendChurchWelcome2, mockSendChurchWelcome3 };
 });
 
 vi.mock('@/db', () => ({
@@ -55,7 +54,6 @@ vi.mock('@/db', () => ({
 
 vi.mock('@/services/email.service', () => ({
   sendWelcome2Email: mockSendWelcome2,
-  sendWelcome3Email: mockSendWelcome3,
   sendChurchWelcome2Email: mockSendChurchWelcome2,
   sendChurchWelcome3Email: mockSendChurchWelcome3,
 }));
@@ -97,7 +95,6 @@ describe('welcome-drip cron — existing user drip', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toHaveProperty('sent2');
-    expect(body).toHaveProperty('sent3');
   });
 });
 

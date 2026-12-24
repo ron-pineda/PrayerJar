@@ -11,6 +11,7 @@ const event = () => ({
   contexts: { nextjs: { request_path: `/yours/${KEY}` }, trace: { data: { 'http.target': `/yours/${KEY}` } } },
   spans: [{ description: `GET /yours/${KEY}`, data: { url: `x?next=%2Fyours%2F${KEY}` } }],
   breadcrumbs: [{ data: { from: '/', to: `/yours/${KEY}` } }],
+  tags: { stop: `/unsubscribe/${KEY}` },
   exception: { values: [{ value: `failed at /yours/${KEY}` }] },
 });
 

@@ -1,87 +1,62 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { db } from '@/db';
-import { users, prayers } from '@/db/schema';
-import { eq, and, isNull, isNotNull, gte, lte } from 'drizzle-orm';
-import { render } from '@react-email/components';
-import { Resend } from 'resend';
-import PrayerFollowupEmail from '@/emails/prayer-followup';
-import { isInQuietHours } from '@/lib/quiet-hours';
+import { prayers, users } from '@/db/schema';
+import { sendFollowupEmail } from '@/services/email.service';
+import { notRemovedByModeration } from '@/services/public-visibility';
 
-const resend = new Resend(process.env.AUTH_RESEND_KEY ?? 're_placeholder');
-const FROM = process.env.AUTH_EMAIL_FROM ?? 'Prayer Jar <noreply@prayerjar.org>';
+const HOUR = 60 * 60 * 1000;
 
+/**
+ * "How are you now?", once, from the third day. The window is a week wide so
+ * a missed run is made up the next day. It is marked before sending, so nobody
+ * can be asked twice, and unmarked if the email was refused.
+ */
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const now = new Date();
-  const sixtyEightHoursAgo = new Date(now.getTime() - 68 * 60 * 60 * 1000);
-  const eightyHoursAgo = new Date(now.getTime() - 80 * 60 * 60 * 1000);
-
-  const pendingPrayers = await db
-    .select({
-      id: prayers.id,
-      content: prayers.content,
-      prayerCount: prayers.prayerCount,
-      category: prayers.category,
-      authorId: prayers.authorId,
-      userEmail: users.email,
-      quietHoursStart: users.quietHoursStart,
-      quietHoursEnd: users.quietHoursEnd,
-      quietHoursTimezone: users.quietHoursTimezone,
-    })
+  const now = Date.now();
+  const due = await db
+    .select({ prayer: { id: prayers.id, content: prayers.content, prayerCount: prayers.prayerCount }, user: users })
     .from(prayers)
     .innerJoin(users, eq(users.id, prayers.authorId))
     .where(
       and(
         eq(prayers.status, 'active'),
+        isNull(prayers.groupId),
         isNull(prayers.followUpSentAt),
-        isNotNull(prayers.authorId),
-        gte(prayers.createdAt, eightyHoursAgo),
-        lte(prayers.createdAt, sixtyEightHoursAgo),
-      )
-    );
+        notRemovedByModeration,
+        ne(users.emailPreference, 'off'),
+        isNotNull(users.email),
+        gte(prayers.createdAt, new Date(now - 7 * 24 * HOUR)),
+        lte(prayers.createdAt, new Date(now - 68 * HOUR)),
+      ),
+    )
+    .orderBy(desc(prayers.createdAt));
 
+  // One email a person, about the newest, however many they shared.
+  const byPerson = Map.groupBy(due, (row) => row.user.id);
   let sent = 0;
-
-  await Promise.allSettled(
-    pendingPrayers.map(async (row) => {
-      if (!row.userEmail) return;
-
-      if (isInQuietHours({
-        quietHoursStart: row.quietHoursStart,
-        quietHoursEnd: row.quietHoursEnd,
-        quietHoursTimezone: row.quietHoursTimezone,
-      })) {
-        return;
-      }
-
-      const html = await render(
-        PrayerFollowupEmail({
-          prayerContent: row.content,
-          prayCount: row.prayerCount,
-          category: row.category,
-          prayerId: row.id,
-        })
-      );
-
-      await resend.emails.send({
-        from: FROM,
-        to: row.userEmail,
-        subject: "How's your prayer going?",
-        html,
-      });
-
-      await db
+  let failed = 0;
+  for (const rows of byPerson.values()) {
+    const { user, prayer } = rows[0];
+    const theirs = inArray(prayers.id, rows.map((r) => r.prayer.id));
+    try {
+      const claimed = await db
         .update(prayers)
         .set({ followUpSentAt: new Date() })
-        .where(eq(prayers.id, row.id));
-
+        .where(and(theirs, isNull(prayers.followUpSentAt)))
+        .returning({ id: prayers.id });
+      if (claimed.length === 0) continue; // another run has it
+      await sendFollowupEmail({ ...user, email: user.email! }, prayer);
       sent++;
-    })
-  );
-
-  return NextResponse.json({ sent });
+    } catch (err) {
+      failed++;
+      console.error('[prayer-followups] email failed:', err);
+      await db.update(prayers).set({ followUpSentAt: null }).where(theirs).catch((e) => console.error('[prayer-followups] could not unmark, so no retry:', e));
+    }
+  }
+  return NextResponse.json({ sent, failed });
 }

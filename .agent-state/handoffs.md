@@ -446,3 +446,5 @@
 [2026-12-23T20:03:53.054Z] Reviewer → Ron: pj-s29-my-prayers, pj-s29-updates, pj-s29-invitation, pj-s29-group-delete-privacy approved. Run scripts/migrate-deploy.mjs on production before pushing.
 [2026-12-24T03:43:22.458Z] Frontend/Backend → Reviewer: pj-s29-answered-sky — Answered Prayers as a night sky, own-upload checks, group check script.
 [2026-12-24T03:43:38.828Z] Reviewer → Ron: pj-s29-answered-sky approved; push once Ron has approved the page. No migration needed.
+[2026-12-24T04:15:27.066Z] Frontend/Backend → Reviewer: pj-s29-notifications, pj-s29-emails, pj-s29-own-blob-store, pj-s29-admin-media — notifications, emails (migration 0036), own-store media, admin queue media.
+[2026-12-24T04:21:23.416Z] Reviewer → Ron: pj-s29-own-blob-store, pj-s29-admin-media, pj-s29-notifications, pj-s29-emails approved. Once Ron approves the emails: run scripts/migrate-deploy.mjs on production, then push.

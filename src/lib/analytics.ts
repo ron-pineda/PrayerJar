@@ -13,10 +13,6 @@ export function trackTestimony() {
   track('testimony_shared');
 }
 
-export function trackPartnerMatch() {
-  track('partner_matched');
-}
-
 // ─── Church Acquisition Funnel — client-side event helpers ─────────────────
 // Spec: docs/analytics/church-funnel-spec.md v1.0 (Sprint 17)
 // Call sites: see spec §7 for exact trigger locations.

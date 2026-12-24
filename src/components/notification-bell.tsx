@@ -7,14 +7,8 @@ import {
   DropdownMenuSeparator, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
+import { describeNotification } from '@/lib/notification-types';
 import { NotificationItem } from '@/components/notification-item';
-
-const TYPE_LABELS: Record<string, string> = {
-  someone_prayed: 'Someone prayed for your request',
-  message_received: 'You received an encouragement message',
-  prayer_answered: 'A prayer you prayed for was answered',
-  badge_earned: 'You earned a new badge!',
-};
 
 export async function NotificationBell() {
   const session = await auth();
@@ -40,22 +34,21 @@ export async function NotificationBell() {
         <DropdownMenuSeparator />
         {notifications.length === 0 ? (
           <DropdownMenuItem className="text-muted-foreground">
-            No notifications yet
+            Nothing yet
           </DropdownMenuItem>
         ) : (
           notifications.map((n) => (
             <NotificationItem
               key={n.id}
               id={n.id}
-              label={TYPE_LABELS[n.type] ?? n.type}
+              {...describeNotification(n.type, n.relatedPrayerId)}
               read={n.read}
-              relatedPrayerId={n.relatedPrayerId ?? null}
             />
           ))
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/notifications" className="justify-center text-sm" />}>
-          View all notifications
+          See all
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

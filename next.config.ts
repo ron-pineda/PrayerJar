@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/docs/paid', destination: '/docs/churches', permanent: true },
+      { source: '/partner', destination: '/my-prayers', permanent: true },
       { source: '/testimony/:id', destination: '/p/:id', permanent: true },
       { source: '/for-churches/demo', destination: '/for-churches', permanent: true },
     ];

@@ -43,9 +43,6 @@ export function UserMenu({ userName, signOutSlot, myChurch }: UserMenuProps) {
         <DropdownMenuItem render={<Link href="/adopted" />}>
           Adopted Prayers
         </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/partner" />}>
-          Prayer Partner
-        </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/groups" />}>
           Groups
         </DropdownMenuItem>

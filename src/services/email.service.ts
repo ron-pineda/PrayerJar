@@ -1,16 +1,20 @@
 import { Resend } from 'resend';
 import { firstName } from '@/lib/first-name';
 import { render } from '@react-email/components';
-import PrayerNotificationEmail from '@/emails/prayer-notification';
-import EncouragementEmail from '@/emails/encouragement-message';
-import BadgeEarnedEmail from '@/emails/badge-earned';
+import PrayedForEmail from '@/emails/prayer-notification';
+import MessageEmail from '@/emails/encouragement-message';
+import AnsweredEmail from '@/emails/prayer-answered';
+import FollowupEmail from '@/emails/prayer-followup';
+import MorningEmail from '@/emails/morning-email';
 import { ChurchClaimVerifyEmail } from '@/emails/church-claim-verify';
 import Welcome1Email from '@/emails/welcome-1';
 import Welcome2Email from '@/emails/welcome-2';
-import Welcome3Email from '@/emails/welcome-3';
-import IntercessorThanksEmail from '@/emails/intercessor-thanks';
+import type { Verse } from '@/lib/category-verses';
+import { quietUntil, type QuietHours } from '@/lib/quiet-hours';
+import { stopEmailsPath } from '@/lib/unsubscribe';
+import type { ReactElement } from 'react';
 import { db } from '@/db';
-import { prayerInteractions, prayers, users, welcomeDripStatus, churchAdminDripStatus, type BadgeType } from '@/db/schema';
+import { prayerInteractions, users, welcomeDripStatus, churchAdminDripStatus } from '@/db/schema';
 import ChurchWelcome1Email from '@/emails/church-welcome-1';
 import ChurchWelcome2Email from '@/emails/church-welcome-2';
 import ChurchWelcome3Email from '@/emails/church-welcome-3';
@@ -18,86 +22,81 @@ import { eq } from 'drizzle-orm';
 
 const resend = new Resend(process.env.AUTH_RESEND_KEY ?? 're_placeholder');
 const FROM = process.env.AUTH_EMAIL_FROM ?? 'Prayer Jar <noreply@prayerjar.org>';
-const BASE_URL = process.env.NEXTAUTH_URL ?? 'http://localhost:3000';
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://prayerjar.org';
 
-const BADGE_LABELS: Record<BadgeType, { name: string; description: string }> = {
-  first_light: { name: 'First Light', description: 'You submitted your first prayer request.' },
-  first_prayer: { name: 'First Prayer', description: 'You prayed for someone for the first time.' },
-  intercessor_bronze: { name: 'Intercessor (Bronze)', description: 'Prayed for 10 requests.' },
-  intercessor_silver: { name: 'Intercessor (Silver)', description: 'Prayed for 50 requests.' },
-  intercessor_gold: { name: 'Intercessor (Gold)', description: 'Prayed for 100 requests.' },
-  encourager_bronze: { name: 'Encourager (Bronze)', description: 'Left 10 encouragement messages.' },
-  encourager_silver: { name: 'Encourager (Silver)', description: 'Left 50 encouragement messages.' },
-  encourager_gold: { name: 'Encourager (Gold)', description: 'Left 100 encouragement messages.' },
-  faithful: { name: 'Faithful', description: '7-day prayer streak.' },
-  devoted: { name: 'Devoted', description: '30-day prayer streak.' },
-  witness: { name: 'Witness', description: 'Your prayer was answered!' },
-  testimony: { name: 'Testimony', description: 'You shared your testimony with the answered prayers.' },
-  community_builder: { name: 'Community Builder', description: 'First prayer in a group room.' },
-  donor: { name: 'Donor', description: 'You made a donation to PrayerJar. Thank you!' },
-};
+/** Someone with an account, and when they would rather not be disturbed. */
+export type Recipient = { id: string; email: string } & Partial<QuietHours>;
 
-export async function sendPrayerNotificationEmail(email: string, prayerId: string) {
-  const [prayer] = await db.select().from(prayers).where(eq(prayers.id, prayerId)).limit(1);
-  if (!prayer) return;
-
-  const snippet = prayer.content.slice(0, 80) + (prayer.content.length > 80 ? '...' : '');
-  const html = await render(PrayerNotificationEmail({
-    prayerCount: prayer.prayerCount,
-    prayerSnippet: snippet,
-    prayerUrl: `${BASE_URL}/my-prayers`,
-  }));
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: `${prayer.prayerCount === 1 ? 'Someone prayed' : `${prayer.prayerCount} people prayed`} for your request`,
-    html,
-  });
+/** Resend refuses more than a few emails a second, so they take turns. */
+const BETWEEN_EMAILS_MS = 600;
+let nextTurn = 0;
+async function takeTurn() {
+  const now = Date.now();
+  const turn = Math.max(now, nextTurn);
+  nextTurn = turn + BETWEEN_EMAILS_MS;
+  if (turn > now) await new Promise((resolve) => setTimeout(resolve, turn - now));
 }
 
-export async function sendEncouragementEmail(email: string, interactionId: string) {
-  const [interaction] = await db
-    .select()
+/**
+ * Every email to a person who prays or asks for prayer goes through here, so
+ * each one can be stopped with a click and waits for the end of quiet hours.
+ * Resend reports a refusal instead of throwing, so it is turned into an error.
+ */
+async function sendTo(to: Recipient, subject: string, template: (stopUrl: string) => ReactElement) {
+  const path = stopEmailsPath(to.id);
+  if (!path) throw new Error('AUTH_SECRET is not set, so emails would have no stop link');
+  const email = template(`${BASE_URL}${path}`);
+  const later = quietUntil({ quietHoursStart: to.quietHoursStart ?? null, quietHoursEnd: to.quietHoursEnd ?? null, quietHoursTimezone: to.quietHoursTimezone ?? null });
+  await takeTurn();
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to: to.email,
+    subject,
+    html: await render(email),
+    text: await render(email, { plainText: true }),
+    headers: {
+      'List-Unsubscribe': `<${BASE_URL}/api${path}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+    ...(later ? { scheduledAt: later.toISOString() } : {}),
+  });
+  if (error) throw new Error(`email refused: ${error.message}`);
+}
+
+/** Enough to recognise their own prayer. */
+const opening = (words: string) => (words.length > 200 ? `${words.slice(0, 200).trimEnd()}…` : words);
+
+export async function sendPrayedForEmail(to: Recipient, prayer: { id: string; content: string }) {
+  await sendTo(to, 'Someone prayed for you', (stopUrl) => PrayedForEmail({ prayer: opening(prayer.content), prayerId: prayer.id, stopUrl }));
+}
+
+export async function sendMessageEmail(to: Recipient, interactionId: string) {
+  const [row] = await db
+    .select({ message: prayerInteractions.message, hidden: prayerInteractions.isAnonymous, prayerId: prayerInteractions.prayerId, name: users.name })
     .from(prayerInteractions)
+    .leftJoin(users, eq(users.id, prayerInteractions.userId))
     .where(eq(prayerInteractions.id, interactionId))
     .limit(1);
-  if (!interaction?.message) return;
-
-  let senderName = 'Someone';
-  if (!interaction.isAnonymous && interaction.userId) {
-    const [sender] = await db.select().from(users).where(eq(users.id, interaction.userId)).limit(1);
-    senderName = firstName(sender?.name) ?? 'Someone';
-  }
-
-  const html = await render(EncouragementEmail({
-    message: interaction.message,
-    senderName,
-    prayerUrl: `${BASE_URL}/my-prayers`,
-  }));
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: `${senderName} left you an encouragement message`,
-    html,
-  });
+  if (!row?.message) return;
+  const { message, prayerId } = row;
+  const from = row.hidden ? null : firstName(row.name);
+  await sendTo(to, `${from ?? 'Someone'} wrote a prayer for you`, (stopUrl) => MessageEmail({ message, from, prayerId, stopUrl }));
 }
 
-export async function sendBadgeEmail(email: string, badgeType: BadgeType) {
-  const badge = BADGE_LABELS[badgeType];
-  const html = await render(BadgeEarnedEmail({
-    badgeName: badge.name,
-    badgeDescription: badge.description,
-    profileUrl: `${BASE_URL}/badges`,
-  }));
+export async function sendAnsweredEmail(to: Recipient, prayer: { id: string; name: string | null; hasStory: boolean }) {
+  await sendTo(
+    to,
+    prayer.name ? `${prayer.name}'s prayer was answered` : 'A prayer you prayed for was answered',
+    (stopUrl) => AnsweredEmail({ name: prayer.name, hasStory: prayer.hasStory, prayerId: prayer.id, stopUrl }),
+  );
+}
 
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: `You earned the ${badge.name} badge!`,
-    html,
-  });
+export async function sendFollowupEmail(to: Recipient, prayer: { id: string; content: string; prayerCount: number }) {
+  await sendTo(to, 'How are you now?', (stopUrl) => FollowupEmail({ prayer: opening(prayer.content), prayerCount: prayer.prayerCount, prayerId: prayer.id, stopUrl }));
+}
+
+export async function sendMorningEmail(to: Recipient, today: { name: string | null; verse: Verse; prayedYesterday: number; waiting: number }) {
+  await sendTo(to, today.name ? `Good morning, ${today.name}` : 'Good morning', (stopUrl) => MorningEmail({ ...today, stopUrl }));
 }
 
 export async function sendClaimVerificationEmail(
@@ -115,68 +114,15 @@ export async function sendClaimVerificationEmail(
 }
 
 export async function sendWelcome1Email(userId: string, email: string) {
-  const html = await render(Welcome1Email());
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: 'Welcome to PrayerJar',
-    html,
-  });
-
-  await db
-    .insert(welcomeDripStatus)
-    .values({ userId, email1SentAt: new Date() })
-    .onConflictDoUpdate({
-      target: welcomeDripStatus.userId,
-      set: { email1SentAt: new Date() },
-    });
+  // First, so that a refused email here does not cost them the second one too.
+  await db.insert(welcomeDripStatus).values({ userId }).onConflictDoNothing();
+  await sendTo({ id: userId, email }, "Welcome. We're glad you're here.", (stopUrl) => Welcome1Email({ stopUrl }));
+  await db.update(welcomeDripStatus).set({ email1SentAt: new Date() }).where(eq(welcomeDripStatus.userId, userId));
 }
 
-export async function sendWelcome2Email(userId: string, email: string) {
-  const html = await render(Welcome2Email());
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: 'Someone may need your prayer today',
-    html,
-  });
-
-  await db
-    .update(welcomeDripStatus)
-    .set({ email2SentAt: new Date() })
-    .where(eq(welcomeDripStatus.userId, userId));
-}
-
-export async function sendWelcome3Email(userId: string, email: string) {
-  const html = await render(Welcome3Email());
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: "How's your prayer going?",
-    html,
-  });
-
-  await db
-    .update(welcomeDripStatus)
-    .set({ email3SentAt: new Date() })
-    .where(eq(welcomeDripStatus.userId, userId));
-}
-
-export async function sendIntercessorCareEmail(
-  email: string,
-  { userName, prayerCount }: { userName?: string; prayerCount: number }
-) {
-  const html = await render(IntercessorThanksEmail({ userName, prayerCount }));
-
-  await resend.emails.send({
-    from: FROM,
-    to: email,
-    subject: 'Thank you for interceding 🙏',
-    html,
-  });
+export async function sendWelcome2Email(to: Recipient) {
+  await sendTo(to, 'Would you pray for someone today?', (stopUrl) => Welcome2Email({ stopUrl }));
+  await db.update(welcomeDripStatus).set({ email2SentAt: new Date() }).where(eq(welcomeDripStatus.userId, to.id));
 }
 
 export async function sendChurchWelcome1Email(

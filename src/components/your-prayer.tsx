@@ -48,6 +48,7 @@ export function YourPrayer({
   messages,
   privateKey,
   only = false,
+  begin = null,
 }: {
   prayer: OwnPrayer;
   updates: PrayerUpdate[];
@@ -56,9 +57,11 @@ export function YourPrayer({
   privateKey?: string;
   /** The only thing on the page, so its heading is the page heading. */
   only?: boolean;
+  /** They pressed one of the buttons in our check-in email, so open that box. */
+  begin?: 'update' | 'answer' | null;
 }) {
   const router = useRouter();
-  const [writing, setWriting] = useState<'update' | 'answer' | null>(null);
+  const [writing, setWriting] = useState(prayer.isPublic && prayer.status !== 'answered' && !(begin === 'update' && prayer.inGroup) ? begin : null);
   const [words, setWords] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

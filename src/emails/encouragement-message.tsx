@@ -1,37 +1,11 @@
-import {
-  Html, Head, Preview, Body, Container, Heading, Text, Button, Hr,
-} from '@react-email/components';
+import { BASE_URL, Layout, Line, MainButton, Words } from './layout';
 
-interface EncouragementEmailProps {
-  message: string;
-  senderName: string;
-  prayerUrl: string;
-}
-
-export default function EncouragementEmail({
-  message,
-  senderName,
-  prayerUrl,
-}: EncouragementEmailProps) {
+export default function MessageEmail({ message, from, prayerId, stopUrl }: { message: string; from: string | null; prayerId: string; stopUrl: string }) {
   return (
-    <Html>
-      <Head />
-      <Preview>Someone left you an encouragement message</Preview>
-      <Body style={{ backgroundColor: '#f9fafb', fontFamily: 'sans-serif' }}>
-        <Container style={{ maxWidth: '480px', margin: '40px auto', padding: '24px', backgroundColor: '#fff', borderRadius: '8px' }}>
-          <Heading style={{ fontSize: '20px' }}>A message for you</Heading>
-          <Text style={{ color: '#6b7280' }}>
-            {senderName} wrote: &ldquo;{message}&rdquo;
-          </Text>
-          <Button href={prayerUrl} style={{ backgroundColor: '#4f46e5', color: '#fff', padding: '10px 20px', borderRadius: '6px', textDecoration: 'none', display: 'inline-block', marginTop: '16px' }}>
-            View your prayer
-          </Button>
-          <Hr />
-          <Text style={{ fontSize: '12px', color: '#9ca3af' }}>
-            <a href="https://prayerjar.org/settings">Unsubscribe</a>
-          </Text>
-        </Container>
-      </Body>
-    </Html>
+    <Layout preview="Read what they prayed." title={`${from ?? 'Someone'} wrote a prayer for you`} stopUrl={stopUrl}>
+      <Words large>{message}</Words>
+      <MainButton href={`${BASE_URL}/my-prayers#${prayerId}`}>See your prayer</MainButton>
+      <Line soft>This was written for you. Other visitors can&apos;t see it.</Line>
+    </Layout>
   );
 }

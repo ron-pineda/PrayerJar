@@ -1,88 +1,53 @@
 import type { Metadata } from 'next';
-import { auth } from '@/lib/auth';
-import { getNotificationsForUser, markAllRead } from '@/services/notification.service';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Button } from '@/components/ui/button';
 import { revalidatePath } from 'next/cache';
-import { Bell } from 'lucide-react';
-import { NotificationGroup, type NotificationItem } from './notification-group';
+import { Button } from '@/components/ui/button';
+import { auth } from '@/lib/auth';
+import { describeNotification } from '@/lib/notification-types';
+import { getNotificationsForUser, markAllRead } from '@/services/notification.service';
+import { NotificationList } from './notification-list';
 
 export const metadata: Metadata = { title: 'Notifications | The Prayer Jar' };
 
-function groupByDate(notifications: NotificationItem[]) {
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const weekStart = new Date(todayStart);
-  weekStart.setDate(weekStart.getDate() - 7);
-
-  const today: NotificationItem[] = [];
-  const thisWeek: NotificationItem[] = [];
-  const older: NotificationItem[] = [];
-
-  for (const n of notifications) {
-    const d = new Date(n.createdAt as string);
-    if (d >= todayStart) today.push(n);
-    else if (d >= weekStart) thisWeek.push(n);
-    else older.push(n);
-  }
-
-  return { today, thisWeek, older };
+async function markAllReadAction() {
+  'use server';
+  const session = await auth();
+  if (!session?.user?.id) redirect('/sign-in');
+  await markAllRead(session.user.id);
+  revalidatePath('/notifications');
 }
 
 export default async function NotificationsPage() {
   const session = await auth();
   if (!session?.user?.id) redirect('/sign-in');
 
-  const notifications = await getNotificationsForUser(session.user.id, 50);
-  const { today, thisWeek, older } = groupByDate(
-    notifications as NotificationItem[]
-  );
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const rows = await getNotificationsForUser(session.user.id, 50);
+  const items = rows.map((n) => ({ id: n.id, read: n.read, createdAt: n.createdAt, ...describeNotification(n.type, n.relatedPrayerId) }));
 
   return (
-    <main className="max-w-2xl mx-auto px-4 py-12">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Notifications</h1>
-          {unreadCount > 0 && (
-            <p className="text-sm text-muted-foreground mt-1">{unreadCount} unread</p>
-          )}
-        </div>
-        {unreadCount > 0 && (
-          <form
-            action={async () => {
-              'use server';
-              await markAllRead(session.user.id);
-              revalidatePath('/notifications');
-            }}
-          >
-            <Button variant="ghost" size="sm" type="submit">
-              Mark all read
-            </Button>
-          </form>
-        )}
-      </div>
-
-      {notifications.length === 0 ? (
-        <div className="text-center py-20 text-muted-foreground">
-          <Bell className="h-10 w-10 mx-auto mb-3 opacity-40" />
-          <p className="font-medium">You&apos;re all caught up.</p>
-          <p className="text-sm mt-1">No notifications yet.</p>
-        </div>
+    <main className="mx-auto max-w-xl space-y-6 px-5 py-12">
+      <h1 className="text-balance text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">Notifications</h1>
+      {items.length === 0 ? (
+        <>
+          <p className="text-lg leading-relaxed">
+            Nothing yet. You&apos;ll see it here when someone prays for you, or when a prayer you prayed for is answered.
+          </p>
+          <Button size="lg" className="h-12 px-6 text-base" render={<Link href="/pray" />}>Pray for someone</Button>
+        </>
       ) : (
-        <div className="space-y-8">
-          {today.length > 0 && (
-            <NotificationGroup label="Today" items={today} />
+        <>
+          {items.some((n) => !n.read) && (
+            <form action={markAllReadAction}>
+              <button type="submit" className="py-2 text-base underline underline-offset-4">Mark all as read</button>
+            </form>
           )}
-          {thisWeek.length > 0 && (
-            <NotificationGroup label="This Week" items={thisWeek} />
-          )}
-          {older.length > 0 && (
-            <NotificationGroup label="Older" items={older} />
-          )}
-        </div>
+          <NotificationList items={items} />
+        </>
       )}
+      <p className="text-base text-muted-foreground">
+        Choose which emails you get in <Link href="/settings" className="underline underline-offset-4">Settings</Link>.
+      </p>
     </main>
   );
 }

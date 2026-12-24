@@ -8,16 +8,22 @@ import { del } from '@vercel/blob';
  */
 
 // Public Vercel Blob URLs look like https://<store-id>.public.blob.vercel-storage.com/<path>.
-const BLOB_HOST_SUFFIX = '.public.blob.vercel-storage.com';
+const BLOB_HOST = '.public.blob.vercel-storage.com';
 
-/** The URLs that point at a Vercel Blob store; anything else is ignored. */
+/** Our own store, named in its token. Anyone can open a store, so only ours counts. */
+function isOurHost(host: string): boolean {
+  const store = process.env.BLOB_READ_WRITE_TOKEN?.match(/^vercel_blob_rw_([a-z0-9]+)_/i)?.[1];
+  return store ? host === `${store.toLowerCase()}${BLOB_HOST}` : host.endsWith(BLOB_HOST);
+}
+
+/** The URLs that point at our Vercel Blob store; anything else is ignored. */
 export function ourBlobUrls(urls: ReadonlyArray<string | null | undefined>): string[] {
   const ours = new Set<string>();
   for (const raw of urls) {
     if (!raw) continue;
     try {
       const url = new URL(raw);
-      if (url.protocol === 'https:' && url.hostname.endsWith(BLOB_HOST_SUFFIX)) ours.add(raw);
+      if (url.protocol === 'https:' && isOurHost(url.hostname)) ours.add(raw);
     } catch {
       // Not a URL: nothing to delete.
     }

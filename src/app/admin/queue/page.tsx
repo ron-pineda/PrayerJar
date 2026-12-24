@@ -3,6 +3,7 @@ import { getPendingReports } from '@/services/moderation.service';
 import { getPrayerById } from '@/services/prayer.service';
 import { getReportedMessage } from '@/services/interaction.service';
 import { getUpdates } from '@/services/your-prayer.service';
+import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -50,6 +51,13 @@ export default async function AdminQueuePage() {
                 {prayer?.testimonyStory && (
                   <p className="text-sm bg-muted p-3 rounded">Story: {prayer.testimonyStory}</p>
                 )}
+                {prayer?.imageUrl && (
+                  <div className="relative h-64 w-full">
+                    <Image src={prayer.imageUrl} alt="Photo on the reported prayer" fill sizes="42rem" className="rounded object-contain" />
+                  </div>
+                )}
+                {prayer?.videoUrl && <video controls src={prayer.videoUrl} className="w-full rounded" />}
+                {prayer?.audioUrl && <audio controls src={prayer.audioUrl} className="w-full" />}
                 {updates.map((update) => (
                   <p key={update.id} className="text-sm bg-muted p-3 rounded">Update: {update.content}</p>
                 ))}

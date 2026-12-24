@@ -8,6 +8,7 @@ import { notifyPrayerAuthor, notifyMessageReceived } from './notification.servic
 import { evaluateBadgesForUser, updateStreak } from './badge.service';
 import { containsContactDetails } from '@/lib/contact-details';
 import { hasPrivateLink } from '@/lib/private-link';
+import { runAfter } from '@/lib/run-after';
 import { firstName } from '@/lib/first-name';
 
 export type PrayForInput = {
@@ -90,7 +91,7 @@ export async function addMessage(input: {
     .returning({ id: prayerInteractions.id });
   if (!updated) throw new ModerationError('not-found');
 
-  notifyMessageReceived(updated.id).catch(() => {});
+  runAfter('notifyMessageReceived', () => notifyMessageReceived(updated.id));
   return checked;
 }
 
@@ -110,10 +111,11 @@ export async function prayForRequest(input: PrayForInput) {
     })
     .returning();
 
-  await db
+  const [counted] = await db
     .update(prayers)
     .set({ prayerCount: sql`prayer_count + 1` })
-    .where(eq(prayers.id, input.prayerId));
+    .where(eq(prayers.id, input.prayerId))
+    .returning({ prayerCount: prayers.prayerCount });
 
   // Non-blocking — streak and badge awards are best-effort side effects;
   // awaiting them would hang the user's button if either service is slow.
@@ -122,10 +124,9 @@ export async function prayForRequest(input: PrayForInput) {
     evaluateBadgesForUser(input.userId).catch(() => {});
   }
 
-  // Notify prayer author (non-blocking)
-  notifyPrayerAuthor(input.prayerId).catch(() => {});
+  runAfter('notifyPrayerAuthor', () => notifyPrayerAuthor(input.prayerId, counted?.prayerCount === 1));
   if (input.message) {
-    notifyMessageReceived(interaction.id).catch(() => {});
+    runAfter('notifyMessageReceived', () => notifyMessageReceived(interaction.id));
   }
 
   return interaction;

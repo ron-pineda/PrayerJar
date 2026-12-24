@@ -1,158 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/db';
-import { users, prayers, prayerInteractions } from '@/db/schema';
-import { eq, and, ne, or, isNull, isNotNull, gte, lt, sql } from 'drizzle-orm';
-import { notRemovedByModeration } from '@/services/public-visibility';
-import { render } from '@react-email/components';
-import { Resend } from 'resend';
+import { and, count, eq, gte, isNotNull, ne } from 'drizzle-orm';
 import * as Sentry from '@sentry/nextjs';
-import MorningEmail from '@/emails/morning-email';
-import { getDayVerse } from '@/lib/verses';
-import { isInQuietHours } from '@/lib/quiet-hours';
+import { db } from '@/db';
+import { prayerInteractions, prayers, users } from '@/db/schema';
+import { CATEGORY_VERSES } from '@/lib/category-verses';
+import { firstName } from '@/lib/first-name';
+import { sendMorningEmail } from '@/services/email.service';
+import { getJar } from '@/services/homepage.service';
 
-const resend = new Resend(process.env.AUTH_RESEND_KEY ?? 're_placeholder');
-const FROM = process.env.AUTH_EMAIL_FROM ?? 'Prayer Jar <noreply@prayerjar.org>';
-const BATCH_SIZE = 50;
+const DAY = 24 * 60 * 60 * 1000;
+const VERSES = Object.values(CATEGORY_VERSES).flat();
 
-function formatDate(): string {
-  return new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  });
-}
-
-function yesterdayMidnightUTC(): Date {
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d;
-}
-
-function todayMidnightUTC(): Date {
-  const d = new Date();
-  d.setUTCHours(0, 0, 0, 0);
-  return d;
-}
-
+/** Only for people who chose it. It carries no one else's words. */
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization');
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const verse = getDayVerse();
-  const date = formatDate();
-  const since = yesterdayMidnightUTC();
-  const until = todayMidnightUTC();
-
-  const eligibleUsers = await db
-    .select({
-      id: users.id,
-      email: users.email,
-      name: users.name,
-      currentStreak: users.currentStreak,
-      quietHoursStart: users.quietHoursStart,
-      quietHoursEnd: users.quietHoursEnd,
-      quietHoursTimezone: users.quietHoursTimezone,
-    })
+  const people = await db
+    .select()
     .from(users)
-    .where(and(eq(users.notifyOnDigest, true), isNotNull(users.email)));
+    .where(and(eq(users.notifyOnDigest, true), ne(users.emailPreference, 'off'), isNotNull(users.email)));
+  if (people.length === 0) return NextResponse.json({ sent: 0, failed: 0 });
+
+  const { waiting } = await getJar(1);
+  const verse = VERSES[Math.floor(Date.now() / DAY) % VERSES.length];
+  const since = new Date(Date.now() - DAY);
 
   let sent = 0;
-  let skipped = 0;
-
-  for (let i = 0; i < eligibleUsers.length; i += BATCH_SIZE) {
-    const batch = eligibleUsers.slice(i, i + BATCH_SIZE);
-
-    const batchResults = await Promise.allSettled(
-      batch.map(async (user): Promise<'sent' | 'skipped'> => {
-        if (!user.email) return 'skipped';
-        if (isInQuietHours(user)) return 'skipped';
-
-        const [receivedRow] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(prayerInteractions)
-          .innerJoin(prayers, eq(prayerInteractions.prayerId, prayers.id))
-          .where(
-            and(
-              eq(prayers.authorId, user.id),
-              gte(prayerInteractions.createdAt, since),
-              lt(prayerInteractions.createdAt, until),
-            )
-          );
-
-        const [encouragementsRow] = await db
-          .select({ count: sql<number>`count(*)::int` })
-          .from(prayerInteractions)
-          .innerJoin(prayers, eq(prayerInteractions.prayerId, prayers.id))
-          .where(
-            and(
-              eq(prayers.authorId, user.id),
-              gte(prayerInteractions.createdAt, since),
-              lt(prayerInteractions.createdAt, until),
-              isNotNull(prayerInteractions.message),
-            )
-          );
-
-        const prayerRows = await db
-          .select({
-            content: prayers.content,
-            category: prayers.category,
-            prayerCount: prayers.prayerCount,
-          })
-          .from(prayers)
-          // Only prayers that are public on the prayer wall, with the same rules
-          // as getRandomPrayer (/pray): active, not a group prayer, not removed
-          // by moderation. authorId is nullable and NULL <> x is NULL, so
-          // author-less prayers need the explicit isNull (pj-s28-17).
-          .where(
-            and(
-              eq(prayers.status, 'active'),
-              isNull(prayers.groupId),
-              notRemovedByModeration,
-              or(isNull(prayers.authorId), ne(prayers.authorId, user.id)),
-            )
-          )
-          .orderBy(sql`RANDOM()`)
-          .limit(3);
-
-        if (prayerRows.length === 0) return 'skipped';
-
-        const html = await render(
-          MorningEmail({
-            userName: user.name ?? undefined,
-            date,
-            verse,
-            activity: {
-              prayersReceived: receivedRow?.count ?? 0,
-              encouragements: encouragementsRow?.count ?? 0,
-              streak: user.currentStreak,
-            },
-            prayers: prayerRows,
-          })
-        );
-
-        await resend.emails.send({
-          from: FROM,
-          to: user.email,
-          subject: `Good morning — ${date}`,
-          html,
-        });
-
-        return 'sent';
-      })
-    );
-
-    for (const result of batchResults) {
-      if (result.status === 'fulfilled' && result.value === 'sent') {
-        sent++;
-      } else {
-        if (result.status === 'rejected') Sentry.captureException(result.reason);
-        skipped++;
-      }
+  let failed = 0;
+  for (const user of people) {
+    try {
+      const [prayed] = await db
+        .select({ n: count() })
+        .from(prayerInteractions)
+        .innerJoin(prayers, eq(prayerInteractions.prayerId, prayers.id))
+        .where(and(eq(prayers.authorId, user.id), gte(prayerInteractions.createdAt, since)));
+      await sendMorningEmail({ ...user, email: user.email! }, { name: firstName(user.name), verse, prayedYesterday: Number(prayed?.n ?? 0), waiting });
+      sent++;
+    } catch (err) {
+      failed++;
+      Sentry.captureException(err);
+      console.error('[morning-email] failed:', err);
     }
   }
-
-  return NextResponse.json({ sent, skipped });
+  return NextResponse.json({ sent, failed });
 }

@@ -19,8 +19,9 @@ describe('what the deploy script may record without running (pj-s28-20)', () => 
 
   it('has every newer change waiting to run, each later than the one before and none in the future', () => {
     const newer = rows.filter((r) => r.created_at > at('0033'));
-    expect(newer.map((r) => r.tag)).toEqual(['0034_prayer_display_name', '0035_prayer_updates']);
+    expect(newer.map((r) => r.tag)).toEqual(['0034_prayer_display_name', '0035_prayer_updates', '0036_email_defaults']);
     expect(newer[1].created_at).toBeGreaterThan(newer[0].created_at);
-    expect(newer[1].created_at).toBeLessThan(Date.now());
+    expect(newer[2].created_at).toBeGreaterThan(newer[1].created_at);
+    expect(newer[2].created_at).toBeLessThan(Date.now());
   });
 });

@@ -13,7 +13,6 @@ import {
   Sparkles,
   Bell,
   Award,
-  Handshake,
   Settings,
   BookOpen,
   type LucideIcon,
@@ -182,16 +181,16 @@ const SECTIONS: Section[] = [
         body: 'Go to Profile → Settings, or navigate to /settings.',
       },
       {
-        heading: 'Email frequency',
-        body: 'Choose how often you receive email updates: Real-time (max 1 per 15 min), Daily digest, Weekly digest, or Off.',
+        heading: 'Emails about prayer',
+        body: 'Turn these on or off. We email you when someone first prays for you, when someone writes to you, when a prayer you prayed for is answered, and once a few days after you share.',
       },
       {
-        heading: 'Notification types',
-        body: 'Toggle each event type individually: someone prays for you, someone leaves a message, you earn a badge, the daily morning email.',
+        heading: 'Morning email',
+        body: 'A verse and a reminder to pray for someone, each morning. It is off unless you turn it on.',
       },
       {
         heading: 'Quiet Hours',
-        body: 'Set a daily window when notifications are suppressed (e.g. 10 PM to 7 AM). Choose your timezone so the window is accurate.',
+        body: 'Set a daily window when emails wait (for example 10 PM to 7 AM). They arrive when it ends. Choose your timezone so the window is accurate.',
       },
       {
         heading: 'In-app notifications',
@@ -219,33 +218,6 @@ const SECTIONS: Section[] = [
       {
         heading: 'Viewing your badges',
         body: 'Go to Profile → Badges & Streak, or navigate to /badges. The full badge grid shows earned and unearned milestones.',
-      },
-    ],
-  },
-  {
-    id: 'prayer-partner',
-    Icon: Handshake,
-    title: 'Prayer Partner',
-    subtitle: 'One-on-one matched intercession — mutual and consistent.',
-    accentBorder: 'border-pink-500/30',
-    accentNum: 'bg-pink-500',
-    accentNumText: 'text-pink-500',
-    steps: [
-      {
-        heading: 'What it is',
-        body: 'Prayer Partners matches you one-on-one with another person for mutual, consistent intercession. You pray for each other regularly.',
-      },
-      {
-        heading: 'Opt in',
-        body: 'Go to Profile → Prayer Partner (/partner) and follow the opt-in flow. Matching happens automatically.',
-      },
-      {
-        heading: 'Reminders',
-        body: "You'll receive gentle reminders to pray for your partner. Your partner receives the same.",
-      },
-      {
-        heading: 'Extending or ending',
-        body: 'You can request to extend a partnership or end it at any time from the Partner page.',
       },
     ],
   },

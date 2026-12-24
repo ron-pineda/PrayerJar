@@ -23,8 +23,8 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-base font-semibold text-foreground mb-2">How we use your data</h2>
           <p>
-            Your email is used to send sign-in links and optional prayer notification emails
-            (based on your settings). We do not sell your data. We do not share your data with
+            Your email is used to send sign-in links and emails about prayer. New accounts get emails
+            about prayer until they are turned off in Settings or from the link in any of them. We do not sell your data. We do not share your data with
             third parties except as required to operate the service (email delivery via Resend).
           </p>
         </section>

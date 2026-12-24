@@ -3,6 +3,8 @@
 import { auth } from '@/lib/auth';
 import { readDisplayName, textToCheck } from '@/lib/display-name';
 import { markPrayerAnswered, deletePrayer, updatePrayer } from '@/services/prayer.service';
+import { runAfter } from '@/lib/run-after';
+import { notifyPrayerAnswered } from '@/services/notification.service';
 import { ourBlobUrls } from '@/services/blob-cleanup';
 import { moderateContent } from '@/services/ai.service';
 import { checkPublicText } from '@/services/public-text';
@@ -72,6 +74,7 @@ export async function markAnsweredAction(formData: FormData): Promise<LifecycleR
     return { success: false, error: 'Prayer not found or you do not own it.', showHelp };
   }
 
+  runAfter('notifyPrayerAnswered', () => notifyPrayerAnswered(parsed.data.prayerId));
   revalidatePath('/my-prayers');
   revalidatePath('/praise-wall');
   return { success: true, showHelp };

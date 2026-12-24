@@ -27,6 +27,12 @@ describe('ourBlobUrls', () => {
     ).toEqual([OURS]);
   });
 
+  it('refuses a store that belongs to someone else', () => {
+    vi.stubEnv('BLOB_READ_WRITE_TOKEN', 'vercel_blob_rw_ABC123_secret');
+    expect(ourBlobUrls([OURS, 'https://other9.public.blob.vercel-storage.com/x.mp4'])).toEqual([OURS]);
+    vi.unstubAllEnvs();
+  });
+
   it('removes duplicates', () => {
     expect(ourBlobUrls([OURS, OURS])).toEqual([OURS]);
   });

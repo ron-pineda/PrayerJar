@@ -7,6 +7,8 @@ import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { readStopKey } from '@/lib/unsubscribe';
+import { chooseEmails, stopEmails } from '@/services/email-choice.service';
 
 const displayNameSchema = z.object({
   name: z.string().trim().min(1).max(50),
@@ -29,56 +31,42 @@ export async function updateDisplayNameAction(_prev: unknown, formData: FormData
   return { success: true };
 }
 
-const prefsSchema = z.object({
-  emailPreference: z.enum(['off', 'realtime', 'daily', 'weekly']),
-});
-
-export async function updateEmailPreferenceAction(_prev: unknown, formData: FormData): Promise<{ success: boolean }> {
+export async function updateEmailChoiceAction(_prev: unknown, formData: FormData): Promise<{ success: boolean }> {
   const session = await auth();
-  if (!session?.user?.id) {
-    redirect('/sign-in');
-  }
+  if (!session?.user?.id) redirect('/sign-in');
 
-  const parsed = prefsSchema.safeParse({ emailPreference: formData.get('emailPreference') });
-  if (!parsed.success) return { success: false };
-
-  await db
-    .update(users)
-    .set({ emailPreference: parsed.data.emailPreference })
-    .where(eq(users.id, session.user.id));
-
+  await chooseEmails(session.user.id, { emails: formData.get('emails') === 'on', morning: formData.get('morning') === 'on' });
   revalidatePath('/settings');
   return { success: true };
 }
 
-const notifTypesSchema = z.object({
-  notifyOnPrayed: z.boolean(),
-  notifyOnMessage: z.boolean(),
-  notifyOnBadge: z.boolean(),
-  notifyOnDigest: z.boolean(),
-});
+type EmailResult = { success: true } | { success: false; error: string };
+const FAILED = { success: false, error: 'Something went wrong. Please try again.' } as const;
 
-export async function updateNotificationTypesAction(_prev: unknown, formData: FormData): Promise<{ success: boolean }> {
+/** From My Prayers. Leaves the morning email as it was: off. */
+export async function turnOnEmailsAction(): Promise<EmailResult> {
   const session = await auth();
-  if (!session?.user?.id) {
-    redirect('/sign-in');
+  if (!session?.user?.id) redirect('/sign-in');
+  try {
+    await chooseEmails(session.user.id, { emails: true, morning: false });
+    return { success: true };
+  } catch (err) {
+    console.error('[turnOnEmails]', err);
+    return FAILED;
   }
+}
 
-  const parsed = notifTypesSchema.safeParse({
-    notifyOnPrayed: formData.get('notifyOnPrayed') === 'on',
-    notifyOnMessage: formData.get('notifyOnMessage') === 'on',
-    notifyOnBadge: formData.get('notifyOnBadge') === 'on',
-    notifyOnDigest: formData.get('notifyOnDigest') === 'on',
-  });
-  if (!parsed.success) return { success: false };
-
-  await db
-    .update(users)
-    .set(parsed.data)
-    .where(eq(users.id, session.user.id));
-
-  revalidatePath('/settings');
-  return { success: true };
+/** From the link in an email, without signing in. The key is the proof. */
+export async function stopEmailsAction(key: string): Promise<EmailResult> {
+  const userId = typeof key === 'string' ? readStopKey(key) : null;
+  if (!userId) return FAILED;
+  try {
+    await stopEmails(userId);
+    return { success: true };
+  } catch (err) {
+    console.error('[stopEmails]', err);
+    return FAILED;
+  }
 }
 
 const quietHoursSchema = z.object({

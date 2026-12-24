@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { users, welcomeDripStatus, churchAdminDripStatus, churchMembers, churches } from '@/db/schema';
-import { sendWelcome2Email, sendWelcome3Email, sendChurchWelcome2Email, sendChurchWelcome3Email } from '@/services/email.service';
+import { sendWelcome2Email, sendChurchWelcome2Email, sendChurchWelcome3Email } from '@/services/email.service';
 import { eq, isNull, isNotNull, and, lt, count, ne } from 'drizzle-orm';
 
 export async function GET(req: NextRequest) {
@@ -12,33 +12,33 @@ export async function GET(req: NextRequest) {
 
   const now = new Date();
   const twentyHoursAgo = new Date(now.getTime() - 20 * 60 * 60 * 1000);
-  const sixtyEightHoursAgo = new Date(now.getTime() - 68 * 60 * 60 * 1000);
 
   const rows = await db
     .select({
       userId: welcomeDripStatus.userId,
       email2SentAt: welcomeDripStatus.email2SentAt,
-      email3SentAt: welcomeDripStatus.email3SentAt,
       createdAt: welcomeDripStatus.createdAt,
       email: users.email,
+      quietHoursStart: users.quietHoursStart,
+      quietHoursEnd: users.quietHoursEnd,
+      quietHoursTimezone: users.quietHoursTimezone,
     })
     .from(welcomeDripStatus)
-    .innerJoin(users, eq(users.id, welcomeDripStatus.userId));
+    .innerJoin(users, eq(users.id, welcomeDripStatus.userId))
+    .where(and(isNull(welcomeDripStatus.email2SentAt), ne(users.emailPreference, 'off')));
 
   let sent2 = 0;
-  let sent3 = 0;
 
   for (const row of rows) {
     if (!row.email) continue;
 
     if (!row.email2SentAt && row.createdAt < twentyHoursAgo) {
-      await sendWelcome2Email(row.userId, row.email);
-      sent2++;
-    }
-
-    if (!row.email3SentAt && row.createdAt < sixtyEightHoursAgo) {
-      await sendWelcome3Email(row.userId, row.email);
-      sent3++;
+      try {
+        await sendWelcome2Email({ ...row, id: row.userId, email: row.email });
+        sent2++;
+      } catch (err) {
+        console.error('[welcome-drip] email 2 failed:', err);
+      }
     }
   }
 
@@ -138,5 +138,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ sent2, sent3, churchSent2, churchSent3 });
+  return NextResponse.json({ sent2, churchSent2, churchSent3 });
 }

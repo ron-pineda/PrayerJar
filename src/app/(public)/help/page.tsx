@@ -87,10 +87,6 @@ const SECTIONS: Section[] = [
         q: 'Can I keep my request private?',
         a: 'Not yet. Anyone who visits the site can read a prayer you post. Your name is shown only if you give one, and we ask search engines not to list prayer pages. Messages people write to you after praying are shown only to you.',
       },
-      {
-        q: 'What is the Prayer Partner feature?',
-        a: 'Prayer Partners matches you with one other person for mutual, consistent intercession. Both partners receive gentle reminders to pray for each other. You can opt in from your Profile page.',
-      },
     ],
   },
   {
@@ -100,11 +96,11 @@ const SECTIONS: Section[] = [
     faqs: [
       {
         q: 'How do I change my email notification settings?',
-        a: 'Go to Settings from your Profile. You can choose the frequency (real-time, daily digest, weekly digest, or off) and which events notify you — prayers, messages, badges, or digests.',
+        a: 'Go to Settings. You can turn emails about prayer on or off, and choose whether you want a morning email. Each of those emails also has a link that stops them.',
       },
       {
         q: 'What are Quiet Hours?',
-        a: 'Quiet Hours suppresses all notifications during a time window you set — useful for sleeping hours. Configure them in Settings → Quiet Hours, including your local timezone.',
+        a: 'During the hours you choose, such as when you sleep, emails wait and arrive when the time ends. Set them in Settings, including your timezone.',
       },
       {
         q: 'How do I delete my account?',

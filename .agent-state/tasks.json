@@ -7742,26 +7742,64 @@
     "id": "pj-s29-own-blob-store",
     "sprint": "29",
     "title": "Accept media only from our exact Blob store",
-    "status": "proposed",
+    "status": "done",
     "assigned_to": "Backend",
     "priority": "medium",
     "description": "blob-cleanup.ts ourBlobUrls accepts any Vercel Blob store, so a file could skip our upload checks. Match our own store hostname. Found by Reviewer.",
-    "notes": [],
+    "notes": [
+      "2026-12-24: Built and tested. Waiting for Reviewer.",
+      "2026-12-24: Reviewer approved after one round of fixes. Not released: waiting for Ron to approve the emails, then migration 0036 and push."
+    ],
     "created_at": "2026-12-24T03:43:38.828Z",
-    "last_touched": "2026-12-24T03:43:38.828Z",
+    "last_touched": "2026-12-24T04:21:23.416Z",
     "blockers": []
   },
   {
     "id": "pj-s29-admin-media",
     "sprint": "29",
     "title": "Show reported photos and videos in the admin queue",
-    "status": "proposed",
+    "status": "done",
     "assigned_to": "Frontend",
     "priority": "medium",
     "description": "admin/queue shows only text, so a prayer reported for its photo looks harmless. Found by Reviewer.",
-    "notes": [],
+    "notes": [
+      "2026-12-24: Built and tested. Waiting for Reviewer.",
+      "2026-12-24: Reviewer approved after one round of fixes. Not released: waiting for Ron to approve the emails, then migration 0036 and push."
+    ],
     "created_at": "2026-12-24T03:43:38.828Z",
-    "last_touched": "2026-12-24T03:43:38.828Z",
+    "last_touched": "2026-12-24T04:21:23.416Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-notifications",
+    "sprint": "29",
+    "title": "Tell people when a prayer they prayed for is answered",
+    "status": "done",
+    "assigned_to": "Backend",
+    "priority": "high",
+    "description": "Answered notification and email, reliable sending after the response, badge notifications hidden, Notifications page redone.",
+    "notes": [
+      "2026-12-24: 845 unit and 35 database tests pass, build OK, browser walk passed on the QA copy. Waiting for Reviewer, then Ron.",
+      "2026-12-24: Reviewer approved after one round of fixes. Not released: waiting for Ron to approve the emails, then migration 0036 and push."
+    ],
+    "created_at": "2026-12-24T04:15:27.066Z",
+    "last_touched": "2026-12-24T04:21:23.416Z",
+    "blockers": []
+  },
+  {
+    "id": "pj-s29-emails",
+    "sprint": "29",
+    "title": "Emails: new look and wording, stop link, two clear choices",
+    "status": "done",
+    "assigned_to": "Frontend",
+    "priority": "high",
+    "description": "One shared layout, one-click unsubscribe, working check-in buttons, migration 0036 (new accounts: prayer emails on, morning email off). Removes intercessor-care (repeated daily) and unschedules partner-matching.",
+    "notes": [
+      "2026-12-24: 845 unit and 35 database tests pass, build OK, browser walk passed on the QA copy. Waiting for Reviewer, then Ron.",
+      "2026-12-24: Reviewer approved after one round of fixes. Not released: waiting for Ron to approve the emails, then migration 0036 and push."
+    ],
+    "created_at": "2026-12-24T04:15:27.066Z",
+    "last_touched": "2026-12-24T04:21:23.416Z",
     "blockers": []
   }
 ]

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { users, griefDates } from '@/db/schema';
-import { eq, and, isNull, or, lt, sql } from 'drizzle-orm';
+import { eq, and, isNull, ne, or, lt, sql } from 'drizzle-orm';
 import { render } from '@react-email/components';
 import { Resend } from 'resend';
 import GriefAnniversaryEmail from '@/emails/grief-anniversary';
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         const [user] = await db
           .select({ email: users.email, name: users.name })
           .from(users)
-          .where(eq(users.id, row.userId))
+          .where(and(eq(users.id, row.userId), ne(users.emailPreference, 'off')))
           .limit(1);
 
         if (!user?.email) {

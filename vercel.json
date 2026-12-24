@@ -10,23 +10,15 @@
     },
     {
       "path": "/api/cron/morning-email",
-      "schedule": "0 7 * * *"
+      "schedule": "0 12 * * *"
     },
     {
       "path": "/api/cron/prayer-followups",
-      "schedule": "0 11 * * *"
-    },
-    {
-      "path": "/api/cron/intercessor-care",
-      "schedule": "0 9 * * *"
+      "schedule": "0 16 * * *"
     },
     {
       "path": "/api/cron/grief-anniversaries",
       "schedule": "0 8 * * *"
-    },
-    {
-      "path": "/api/cron/partner-matching",
-      "schedule": "0 2 * * *"
     },
     {
       "path": "/api/cron/church-digest",

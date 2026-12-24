@@ -1,7 +1,6 @@
 import { db } from '@/db';
 import { badges, prayerInteractions, prayers, users, type BadgeType } from '@/db/schema';
 import { eq, and, sql, count } from 'drizzle-orm';
-import { notifyBadgeEarned } from './notification.service';
 import { format } from 'date-fns';
 
 export const BADGE_THRESHOLDS: Partial<Record<BadgeType, number>> = {
@@ -27,7 +26,6 @@ async function hasBadge(userId: string, type: BadgeType): Promise<boolean> {
 async function awardBadge(userId: string, type: BadgeType) {
   if (await hasBadge(userId, type)) return;
   await db.insert(badges).values({ userId, type });
-  notifyBadgeEarned(userId, type).catch(() => {});
 }
 
 export async function updateStreak(userId: string) {

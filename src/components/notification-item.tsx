@@ -3,33 +3,15 @@
 import Link from 'next/link';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
-interface NotificationItemProps {
-  id: string;
-  label: string;
-  read: boolean;
-  relatedPrayerId: string | null;
-}
+export function NotificationItem({ id, label, href, read }: { id: string; label: string; href: string | null; read: boolean }) {
+  const className = `py-2.5 text-base ${read ? 'text-muted-foreground' : 'font-medium'}`;
+  if (!href) return <DropdownMenuItem className={className}>{label}</DropdownMenuItem>;
 
-export function NotificationItem({ id, label, read, relatedPrayerId }: NotificationItemProps) {
-  const href = relatedPrayerId ? `/p/${relatedPrayerId}` : null;
-
-  function markRead() {
-    fetch(`/api/v1/notifications/${id}/read`, { method: 'POST' }).catch(() => {});
-  }
-
-  if (href) {
-    return (
-      <DropdownMenuItem
-        className={read ? 'opacity-60' : 'font-medium'}
-        render={<Link href={href} onClick={markRead} />}
-      >
-        {label}
-      </DropdownMenuItem>
-    );
-  }
-
+  const markRead = () => {
+    fetch(`/api/v1/notifications/${id}/read`, { method: 'POST', keepalive: true }).catch(() => {});
+  };
   return (
-    <DropdownMenuItem className={read ? 'opacity-60' : 'font-medium'}>
+    <DropdownMenuItem className={className} render={<Link href={href} onClick={markRead} />}>
       {label}
     </DropdownMenuItem>
   );

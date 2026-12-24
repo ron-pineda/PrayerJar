@@ -5,8 +5,10 @@ import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { readPrivateKey } from '@/lib/private-link';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { runAfter } from '@/lib/run-after';
 import { isUuid } from '@/lib/uuid';
 import { ourBlobUrls } from '@/services/blob-cleanup';
+import { notifyPrayerAnswered } from '@/services/notification.service';
 import { checkPublicText } from '@/services/public-text';
 import { addUpdate, answerPrayer, removeUpdate, type Owner } from '@/services/your-prayer.service';
 
@@ -76,7 +78,11 @@ export async function answerPrayerAction(ref: YourPrayerRef, story: string, imag
   const parsed = answerSchema.safeParse({ story, imageUrl });
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
   const { data } = parsed;
-  return change(ref, data.story, 'testimony', (id, owner) => answerPrayer(id, owner, data.story || null, data.imageUrl));
+  return change(ref, data.story, 'testimony', async (id, owner) => {
+    const saved = await answerPrayer(id, owner, data.story || null, data.imageUrl);
+    if (saved) runAfter('notifyPrayerAnswered', () => notifyPrayerAnswered(id));
+    return saved;
+  });
 }
 
 export async function removeUpdateAction(ref: YourPrayerRef, updateId: string): Promise<YourPrayerResult> {
